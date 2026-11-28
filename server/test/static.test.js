@@ -187,6 +187,13 @@ test("Add funds, wallet chip, header USDC, and sign-in popup are easy to read on
   assert.match(gameJs, /n\.toFixed\(2\)/, "header USDC rounded to 2 decimals");
   assert.match(gameJs, /class: 'signin-cbw'/);
   assert.match(gameJs, /class: 'signin-lead'/);
+  assert.match(page, /\.signin-wrap \{[^}]*backdrop-filter:blur/);
+  assert.match(page, /\.signin-opt-primary \{[^}]*background:#0052FF/);
+  assert.match(page, /#connect-wallet \{[^}]*background:#0052FF/);
+  assert.match(gameJs, /No wallet app needed\. Takes 10 seconds\./);
+  assert.match(gameJs, /Already use Coinbase Wallet or the Base app\?/);
+  assert.match(gameJs, /signin-opt-primary/);
+  assert.match(gameJs, /class: 'signin-x'/);
 });
 
 test("CSP allows the CDP / Base Account hosts the lazy SDKs talk to", () => {

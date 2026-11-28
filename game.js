@@ -1184,6 +1184,22 @@
       for (const c of kids) n.append(c);
       return n;
     }
+    function signinIcon(kind) {
+      const svgs = {
+        base: '<svg viewBox="0 0 16 16" focusable="false"><rect width="16" height="16" rx="4" fill="currentColor"/></svg>',
+        email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+        phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M7 3.5h3.2l1.3 3.8-2.1 1.2a11 11 0 0 0 5.6 5.6l1.2-2.1 3.8 1.3V16c0 1.1-1 2-2.1 2C9.4 18 6 14.6 6 7.1c0-1.1.9-2.1 2-2.1Z" transform="translate(-.5 -.5)"/></svg>'
+      };
+      const n = el('span', { class: 'signin-ico', 'aria-hidden': 'true' });
+      n.innerHTML = svgs[kind] || '';
+      return n;
+    }
+    function signinOpt(id, kind, label, variant, extra = {}) {
+      const labelEl = el('span', { class: 'signin-opt-label' }, label);
+      const btn = el('button', { id, type: 'button', class: 'signin-opt signin-opt-' + variant, ...extra }, signinIcon(kind), labelEl);
+      btn._label = labelEl;
+      return btn;
+    }
     function openSignInChooser() {
       if (document.getElementById('signin-modal')) return;
       const close = () => wrap.remove();
@@ -1193,8 +1209,8 @@
       const fail = (e) => { console.warn('[signin]', e); setStatus(e?.code === 4001 ? 'Cancelled' : (e?.shortMessage || e?.message || String(e)).slice(0, 160)); };
 
       // Base Account: the passkey popup must open straight from the tap, so the SDK is preloaded as the modal opens.
-      const baseBtn = el('button', { id: 'signin-base', class: 'signin-opt', disabled: '' }, 'Sign in with Base (passkey)');
-      getBaseAccountProvider().then(() => baseBtn.removeAttribute('disabled')).catch((e) => { baseBtn.textContent = 'Sign in with Base unavailable'; console.warn(e); });
+      const baseBtn = signinOpt('signin-base', 'base', 'Sign in with Base', 'primary', { disabled: '' });
+      getBaseAccountProvider().then(() => baseBtn.removeAttribute('disabled')).catch((e) => { baseBtn._label.textContent = 'Sign in with Base unavailable'; console.warn(e); });
       baseBtn.addEventListener('click', () => {
         setStatus('Approve in the Base window…');
         baseAccountProvider.request({ method: 'eth_requestAccounts' }).then(() => done(baseAccountProvider, 'base')).catch(fail);
@@ -1203,11 +1219,17 @@
       const emailBox = el('div', { id: 'signin-email-box', hidden: '' });
       const mkOtpFlow = (kind) => {
         emailBox.replaceChildren(); emailBox.hidden = false;
+        choices.hidden = true; cbLink.hidden = true;
         const isSms = kind === 'sms';
+        const back = el('button', { type: 'button', id: 'signin-back', class: 'signin-back' }, '← Back');
+        back.addEventListener('click', () => {
+          emailBox.hidden = true; emailBox.replaceChildren();
+          choices.hidden = false; cbLink.hidden = false; setStatus('');
+        });
         const input = el('input', { id: 'signin-id', type: isSms ? 'tel' : 'email', autocomplete: isSms ? 'tel' : 'email', placeholder: isSms ? '+1 555 123 4567' : 'you@example.com', class: 'signin-input' });
-        const send = el('button', { id: 'signin-send', class: 'signin-opt' }, 'Send code');
+        const send = el('button', { id: 'signin-send', type: 'button', class: 'signin-opt signin-opt-primary' }, 'Send code');
         const code = el('input', { id: 'signin-code', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '6', placeholder: '6-digit code', class: 'signin-input', hidden: '' });
-        const verify = el('button', { id: 'signin-verify', class: 'signin-opt', hidden: '' }, 'Verify & play');
+        const verify = el('button', { id: 'signin-verify', type: 'button', class: 'signin-opt signin-opt-primary', hidden: '' }, 'Verify & play');
         let flowId = null;
         send.addEventListener('click', async () => {
           const v = input.value.trim();
@@ -1230,27 +1252,27 @@
             await done(prov, 'cdp');
           } catch (e) { fail(e); } finally { verify.disabled = false; }
         });
-        emailBox.append(input, send, code, verify);
+        emailBox.append(back, input, send, code, verify);
         input.focus();
       };
-      const emailBtn = el('button', { id: 'signin-email', class: 'signin-opt', hidden: '' }, 'Continue with email');
-      const smsBtn = el('button', { id: 'signin-sms', class: 'signin-opt', hidden: '' }, 'Continue with phone (text code)');
+      const emailBtn = signinOpt('signin-email', 'email', 'Continue with email', 'secondary', { hidden: '' });
+      const smsBtn = signinOpt('signin-sms', 'phone', 'Continue with phone', 'secondary', { hidden: '' });
       emailBtn.addEventListener('click', () => mkOtpFlow('email'));
       smsBtn.addEventListener('click', () => mkOtpFlow('sms'));
       loadAppConfig().then((c) => { if (c.cdpProjectId) { emailBtn.hidden = false; smsBtn.hidden = false; getCdp().catch(() => {}); } });
 
-      const cbLink = el('a', { id: 'signin-cbw', class: 'signin-cbw', href: 'https://go.cb-w.com/dapp?cb_url=' + encodeURIComponent(location.origin + '/'), target: '_blank', rel: 'noopener noreferrer' }, 'Have Coinbase Wallet / the Base app? Open the game there');
+      const choices = el('div', { id: 'signin-choices', class: 'signin-choices' }, baseBtn, emailBtn, smsBtn);
+      const cbLink = el('a', { id: 'signin-cbw', class: 'signin-cbw', href: 'https://go.cb-w.com/dapp?cb_url=' + encodeURIComponent(location.origin + '/'), target: '_blank', rel: 'noopener noreferrer' }, 'Already use Coinbase Wallet or the Base app? ', el('span', { class: 'signin-cbw-go' }, 'Open there →'));
       const box = el('div', { class: 'signin-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'signin-title' },
+        el('button', { type: 'button', id: 'signin-close', class: 'signin-x', 'aria-label': 'Close', onclick: close }, '×'),
         el('h3', { id: 'signin-title' }, 'Sign in to play'),
-        el('div', { class: 'signin-lead' }, 'Your game account is a Base wallet. Pick one:'),
-        baseBtn, emailBtn, smsBtn, emailBox, status,
-        cbLink,
-        el('button', { id: 'signin-close', class: 'signin-cancel', onclick: close }, 'Cancel'));
+        el('div', { class: 'signin-lead' }, 'No wallet app needed. Takes 10 seconds.'),
+        choices, emailBox, status,
+        cbLink);
       const wrap = el('div', { id: 'signin-modal', class: 'signin-wrap' }, box);
       wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
       document.body.appendChild(wrap);
     }
-
     // ===== Add funds: card / Apple Pay / Google Pay via Coinbase-hosted Onramp (Phase 2) =====
     // /api/onramp mints a single-use URL for the player's own address (keys stay on the server). Opens outside the
     // game (new tab / system browser, or the mini-app host's openUrl). Shown only when the server says it's set up.
