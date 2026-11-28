@@ -67,8 +67,11 @@
     #leaderboard h2 { text-shadow: 0 0 8px #F7931A; }
     #leaderboard ul { list-style:none; padding:0; }
     #tasks-section { margin:16px auto; max-width:800px; text-align:center; }
-    #identity-bar { position:sticky; top:0; z-index:10; padding:8px 12px; background:rgba(10,15,46,0.85); backdrop-filter: blur(8px); display:flex; gap:10px; align-items:center; justify-content:center; flex-wrap:wrap; box-shadow: 0 0 15px #0052FF, 0 0 25px #F7931A; font-size:0.95rem; }
-    #identity-bar .dot { opacity:.5 }
+    #identity-bar { position:sticky; top:0; z-index:10; padding:8px 12px; background:rgba(10,15,46,0.85); backdrop-filter: blur(8px); display:flex; gap:8px; align-items:center; justify-content:center; flex-wrap:wrap; box-shadow: 0 0 15px #0052FF, 0 0 25px #F7931A; font-size:0.95rem; }
+    #identity-bar .status-items { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 10px; flex:1 1 100%; min-width:0; text-align:center; }
+    #identity-bar .status-items > span { white-space:nowrap; }
+    #identity-bar .status-items .dot { display:none; } /* separators disappear on wrap; gap provides spacing */
+    #identity-bar .buy-buttons, #identity-bar .fund-row, #identity-bar #add-funds-panel { flex:1 1 100%; display:flex; flex-wrap:wrap; justify-content:center; align-items:center; }
     #share-score { margin: 12px auto; display: block; }
     #results-overlay { display:none; position:absolute; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.92); z-index:30; text-align:center; padding-top:15%; color:#fff; }
     #results-overlay h2 { font-size:2.2rem; text-shadow:0 0 15px #F7931A, 0 0 25px #0052FF; margin:0 0 10px; }
@@ -124,6 +127,7 @@
       h1 { font-size: 22px !important; margin: 4px 0 !important; }
       #prize-info, #score-display { font-size: 13px !important; margin: 3px auto !important; }
       #connect-wallet, #start-game { padding: 7px 14px; margin: 2px 4px; }
+      #connect-wallet.wallet-chip { padding: 7px 12px; }
       #identity-bar { font-size: 0.8rem !important; }
       #game-container { min-height: 0 !important; }
     }
@@ -142,6 +146,46 @@
     #settings-panel input { vertical-align: middle; accent-color: #32FF9A; }
     #settings-panel .settings-hint { color: #777; font-size: 11px; }
     body.game-mode #settings-btn, body.game-mode #settings-panel { display: none !important; }
+    /* Add funds (Coinbase Onramp) + sign-in chooser. Hidden during play. */
+    #add-funds { display:inline-block; margin:6px auto !important; padding:10px 20px !important; min-height:44px; font-size:15px !important; font-weight:700; letter-spacing:.02em; color:#0A0F2E !important; background:#32FF9A !important; border:2px solid #32FF9A !important; box-shadow:0 0 16px #32FF9A, 0 0 8px #0052FF inset; }
+    #add-funds:hover { filter:brightness(1.08); box-shadow:0 0 24px #32FF9A, 0 0 12px #F7931A; }
+    #add-funds-panel { margin: 4px auto; padding: 6px 8px; max-width: 340px; font-size: 13px; color: #ccc; border: 1px solid #32FF9A; border-radius: 8px; background: rgba(10,15,46,.92); text-align: center; }
+    #add-funds-panel[hidden], #add-funds[hidden], #sign-out-row[hidden] { display: none !important; }
+    #add-funds-panel button { margin: 4px 3px; padding: 6px 12px; font-size: 13px; }
+    #add-funds-panel .af-title { margin-bottom: 2px; }
+    #add-funds-panel .af-hint { color: #888; font-size: 11px; }
+    #sign-out { padding: 2px 8px !important; font-size: 12px !important; margin-top: 4px; }
+    body.game-mode #add-funds, body.game-mode #add-funds-panel { display: none !important; }
+    /* Connect Wallet (home) matches the connected chip's size/weight; Base blue until signed in, then green chip. */
+    #connect-wallet { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; font-weight:600; color:#fff; background:#0052FF; border:2px solid #0052FF; box-shadow:0 0 14px rgba(0,82,255,.55); }
+    #connect-wallet:hover { filter:brightness(1.08); box-shadow:0 0 20px rgba(0,82,255,.7); }
+    #connect-wallet.wallet-chip { display:inline-flex; align-items:center; gap:8px; font-weight:600; font-variant-numeric:tabular-nums; color:#fff; background:linear-gradient(45deg, #0A0F2E, #111); border:2px solid #32FF9A; box-shadow:0 0 12px #32FF9A, 0 0 8px #0052FF inset; cursor:pointer; opacity:1; }
+    #connect-wallet.wallet-chip .chip-dot { width:8px; height:8px; border-radius:50%; background:#32FF9A; box-shadow:0 0 8px #32FF9A; flex:none; }
+    /* Sign-in chooser: one Base-blue accent, dimmed/blurred backdrop, primary + outline actions. */
+    .signin-wrap { position:fixed; inset:0; background:rgba(2,6,23,.86); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); display:flex; align-items:center; justify-content:center; z-index:1000001; padding:16px; box-sizing:border-box; }
+    .signin-box { position:relative; background:#0A0F2E; color:#fff; border:1px solid #0052FF; border-radius:16px; padding:22px 18px 18px; width:min(340px,100%); box-sizing: border-box; text-align:center; display:flex; flex-direction:column; align-items:stretch; gap:10px; box-shadow:0 0 0 1px rgba(0,82,255,.25), 0 0 36px rgba(0,82,255,.35); }
+    .signin-box h3, #signin-title { margin:0 28px 0 0; color:#fff !important; text-shadow:none; font-size:20px; font-weight:700; letter-spacing:-.02em; }
+    .signin-box .signin-lead { font-size:13px; color:#9aa3c7; margin:0 0 4px; line-height:1.4; }
+    .signin-box .signin-x { position:absolute; top:8px; right:8px; width:36px; height:36px; margin:0; padding:0; border:0; background:transparent; box-shadow:none; color:#8a93b8; font-size:22px; line-height:1; border-radius:8px; }
+    .signin-box .signin-x:hover { transform:none; filter:none; color:#fff; background:rgba(255,255,255,.08); box-shadow:none; }
+    .signin-box .signin-choices { display:flex; flex-direction:column; gap:8px; }
+    .signin-box .signin-opt { display:flex; align-items:center; justify-content:center; gap:10px; width:100%; margin:0; padding:12px 14px; min-height:48px; font-size:15px; font-weight:600; box-sizing:border-box; border-radius:12px; }
+    .signin-box .signin-opt-primary { color:#fff; background:#0052FF; border:2px solid #0052FF; box-shadow:0 0 16px rgba(0,82,255,.55); }
+    .signin-box .signin-opt-primary:hover { transform:none; filter:brightness(1.08); box-shadow:0 0 22px rgba(0,82,255,.75); }
+    .signin-box .signin-opt-secondary { color:#fff; background:rgba(10,15,46,.95); border:1.5px solid rgba(255,255,255,.22); box-shadow:none; min-height:44px; }
+    .signin-box .signin-opt-secondary:hover { transform:none; filter:none; border-color:#0052FF; background:rgba(0,82,255,.14); box-shadow:none; }
+    .signin-box .signin-ico { display:inline-flex; width:18px; height:18px; flex:none; }
+    .signin-box .signin-ico svg { width:18px; height:18px; display:block; }
+    .signin-box .signin-opt[hidden], .signin-box [hidden] { display:none !important; }
+    .signin-box .signin-input { display:block; width:100%; box-sizing:border-box; margin:0; padding:12px 14px; min-height:44px; font-size:16px; border-radius:12px; border:1.5px solid rgba(255,255,255,.22); background:#080c22; color:#fff; }
+    .signin-box .signin-input:focus { outline:none; border-color:#0052FF; box-shadow:0 0 0 3px rgba(0,82,255,.25); }
+    .signin-box #signin-email-box { display:flex; flex-direction:column; gap:8px; }
+    .signin-box .signin-back { align-self:flex-start; margin:0; padding:4px 2px; background:transparent; border:0; box-shadow:none; color:#8ab4ff; font-size:13px; font-weight:600; }
+    .signin-box .signin-back:hover { transform:none; filter:none; box-shadow:none; color:#fff; }
+    .signin-box #signin-status { min-height:18px; margin:0; color:#c9a36a; font-size:13px; }
+    .signin-box .signin-cbw { display:block; margin:2px 0 0; padding:8px 2px 2px; color:#9aa3c7; font-size:12px; line-height:1.4; text-decoration:none; }
+    .signin-box .signin-cbw .signin-cbw-go { display:block; margin-top:2px; color:#8ab4ff; font-weight:600; }
+    .signin-box button:hover { transform:none; }
   </style>
 </head>
 <body>
@@ -164,6 +208,14 @@
       <button id="buy-25">25 Lives</button>
       <button id="buy-50">50 Lives</button>
     </div>
+    <div class="fund-row"><button id="add-funds" type="button" hidden aria-controls="add-funds-panel">+ Add funds</button></div>
+    <div id="add-funds-panel" hidden>
+      <div class="af-title">Add USDC with card, Apple Pay or Google Pay <span class="af-hint">(via Coinbase · opens a new tab)</span></div>
+      <button type="button" id="fund-usdc5" data-bundle="usdc5">$5 USDC</button>
+      <button type="button" id="fund-usdc10" data-bundle="usdc10">$10 USDC</button>
+      <button type="button" id="fund-eth3" data-bundle="eth3" hidden>$3 ETH for gas</button>
+      <div class="af-hint">Then tap a lives pack above. New wallet? Each game needs a tiny bit of ETH for gas.</div>
+    </div>
   </div>
 
   <h1>Asteroid Shooter</h1>
@@ -175,6 +227,7 @@
   </div>
   <div id="settings-panel" hidden>
     <label><input type="checkbox" id="tilt-setting" checked> Tilt steering <span class="settings-hint">(tilt your phone to move the ship)</span></label>
+    <div id="sign-out-row" hidden><button type="button" id="sign-out">Sign out</button> <span class="settings-hint">(email / Sign in with Base)</span></div>
   </div>
   <div class="more-apps" id="more-apps-home"></div>
 
