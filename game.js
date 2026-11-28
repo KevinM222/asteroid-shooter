@@ -105,11 +105,7 @@
       catch (e) { return ''; }
     }
 
-    function shortError(err) {
-      const msg = err?.shortMessage || err?.reason || err?.info?.error?.message || err?.message || String(err);
-      if (err?.code === 'ACTION_REJECTED' || /user (rejected|denied)/i.test(msg)) return 'Transaction rejected in wallet.';
-      return String(msg).slice(0, 160);
-    }
+    function shortError(err) { return friendlyTxMessage(err); }
 
     // Renders "<label><a href=basescan/tx/HASH>0x1234…abcd</a>" using DOM APIs only.
     function renderTxLink(container, txHash, label = 'Tx: ') {
@@ -168,14 +164,64 @@
     const uiAlert = (text) => { uiDialog(String(text), false); };
     const uiConfirm = (text) => uiDialog(String(text), true);
 
-    // ---- Wallet calls that work for smart wallets (Base app / Coinbase Smart Wallet, EIP-7702, 4337) ----
-    // Prefer EIP-5792 wallet_sendCalls (+ wallet_getCallsStatus); fall back to eth_sendTransaction. Never trust the
-    // returned id/hash or a receipt: success = the expected on-chain state change, read back from the chain.
+    // ---- Wallet calls that work for smart wallets (CDP embedded smart account, Base Account, Base app / Coinbase Smart Wallet) ----
+    // BEGIN tx-send
+    // Smart accounts cannot use eth_sendTransaction (the CDP provider throws "eth_sendTransaction is not supported
+    // with smart accounts"); they must use EIP-5792 wallet_sendCalls (+ wallet_getCallsStatus). Injected EOA wallets
+    // (Coinbase Wallet extension, MetaMask, Farcaster) keep eth_sendTransaction. Never trust the returned id/hash
+    // or a receipt: success = the expected on-chain state change, read back from the chain.
     let walletEip1193 = null;
     let sendCallsSupported = null;
+    // v5.14: gas. CDP embedded smart accounts pay gas in ETH from the account itself (no paymaster is configured:
+    // sponsorship costs actual gas x 1.07 and needs Kevin's approval). Set true only if a paymaster is ever enabled.
+    const GAS_SPONSORED = false;
+    const LOW_GAS_WEI = 100000000000000n; // 0.0001 ETH: below this a smart-account operation is likely to fail on fees
+    let onNeedsGas = () => {};            // UI hook (reveals + Add funds / $3 ETH); set below, no-op in tests
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const isUnsupportedErr = (e) => e?.code === 4200 || e?.code === -32601 || /not supported|unsupported|does not exist|not implemented|unknown method/i.test(String(e?.message || ''));
+    const isRejectedErr = (e) => e?.code === 4001 || e?.code === 'ACTION_REJECTED' || /user (rejected|denied|cancel)|rejected the request|request rejected/i.test(String(e?.message || ''));
+    const isFinalErr = (e) => isRejectedErr(e) || e?.needsGas || /failed on-chain|not confirmed after/.test(String(e?.message || ''));
+    const isSmartAccountMsg = (e) => /smart account|wallet_sendCalls instead/i.test(String(e?.message || ''));
+    const GAS_LIKE = /insufficient|prefund|AA21|AA31|didn'?t pay|not enough (eth|funds)|exceeds (the )?balance|out of gas|gas required|max fee|fee cap|lack of funds/i; // + balance check
+    const GAS_STRICT = /prefund|AA21|AA31|didn'?t pay|insufficient funds for gas|max fee per gas|lack of funds for gas|gas \* price/i; // unambiguous
+    const GAS_MSG = 'Your wallet needs a little ETH to pay network fees (a few cents covers many games). Tap "+ Add funds" and choose "$3 ETH for gas", then try again.';
+    const walletKind = () => walletEip1193?.__astKind || null;      // 'cdp' | 'base' | null (injected / mini-app)
+    const isSmartOnly = () => walletKind() === 'cdp';               // CDP embedded wallet is always a smart account
+    // Friendly text for anything that can go wrong sending; raw RPC / SDK noise is never shown.
+    function friendlyTxMessage(err) {
+      const raw = String(err?.shortMessage || err?.reason || err?.info?.error?.message || err?.message || err || '');
+      if (err?.needsGas) return err.message;
+      if (isRejectedErr(err)) return 'Transaction rejected in wallet.';
+      if (GAS_STRICT.test(raw)) return GAS_MSG;
+      if (/not supported with smart accounts|wallet_sendCalls instead|method .* not supported|unsupported method/i.test(raw)) return 'Your wallet could not send this transaction. Refresh the page and try again, or sign in another way.';
+      if (/timed out/i.test(raw)) return 'Your wallet did not respond in time. Check your wallet, refresh the page, then try again.';
+      if (/unauthori[sz]ed|http 401|status of 401|not signed in|session (expired|invalid)|refresh token/i.test(raw)) return 'Your sign-in expired. Tap the gear, sign out, and sign in again.';
+      if (/failed to fetch|networkerror|network request failed|load failed/i.test(raw)) return 'Network problem. Check your connection and try again.';
+      if (/execution reverted|user operation reverted|\brevert/i.test(raw)) return 'The game contract refused this action (it may already be used, or not available yet). Nothing was changed.';
+      if (/user operation failed|could not be (sent|included)/i.test(raw)) return 'Your wallet could not complete this action. Nothing was changed. Please try again in a moment.';
+      if (/internal (json-rpc )?error|-32\d{3}|json-?rpc/i.test(raw)) return 'The network had a hiccup. Please try again in a moment.';
+      return raw.slice(0, 160);
+    }
+    async function ethBalanceWei() {
+      try { return BigInt(await withTimeout(readProvider().getBalance(userAddress), 8000, 'ETH balance')); } catch (e) { return null; }
+    }
+    function needsGasError(cause) {
+      const e = new Error(GAS_MSG); e.needsGas = true; e.cause = cause;
+      try { onNeedsGas(); } catch (x) {}
+      return e;
+    }
+    // Turn a failed send into the error the player sees. A wallet with (almost) no ETH gets the gas message.
+    async function explainTxError(e) {
+      if (!e || e.needsGas || isRejectedErr(e)) return e;
+      const raw = String(e?.message || '');
+      if (!GAS_SPONSORED && (isSmartOnly() || GAS_LIKE.test(raw) || /failed on-chain/.test(raw))) {
+        const bal = await ethBalanceWei();
+        if (bal !== null && bal < LOW_GAS_WEI) return needsGasError(e);
+      }
+      return e;
+    }
     async function supportsSendCalls() {
+      if (isSmartOnly() || walletKind() === 'base') return (sendCallsSupported = true);
       if (sendCallsSupported !== null) return sendCallsSupported;
       try {
         const caps = await withTimeout(walletEip1193.request({ method: 'wallet_getCapabilities', params: [userAddress, ['0x2105']] }), 5000, 'wallet_getCapabilities');
@@ -211,6 +257,14 @@
       }
       throw new Error(`${label}: not confirmed after ${Math.round(timeoutMs / 60000)} min. Check your wallet activity, then refresh this page before retrying.`);
     }
+    // The real transaction hash for an ERC-5792 call batch (for the Basescan link); null if the wallet has none yet.
+    async function callsTxHash(sent) {
+      try {
+        const st = await withTimeout(walletEip1193.request({ method: 'wallet_getCallsStatus', params: [sent.id] }), 5000, 'getCallsStatus');
+        const h = st?.receipts?.[0]?.transactionHash;
+        return /^0x[0-9a-fA-F]{64}$/.test(String(h)) ? h : null;
+      } catch (e) { return null; }
+    }
     // calls: [{ to, data, check?: async () => bool }]; finalCheck confirms the whole action.
     // Base Builder Code attribution (ERC-8021): bc_x7d37t77, encoded with ox Attribution.toDataSuffix.
     // Appended to each call's calldata (contracts ignore trailing bytes); also offered to ERC-5792 wallets
@@ -232,48 +286,74 @@
           blockExplorerUrls: ['https://basescan.org'] }] }), 60000, 'Add Base');
       }
     }
-    async function sendAndConfirm(calls, finalCheck, label) {
-      if (!walletEip1193 || !userAddress) throw new Error('Connect your wallet first');
-      calls = calls.map((c) => ({ ...c, data: withBuilderCode(c.data) }));
-      if (await supportsSendCalls()) {
-        try {
-          console.log('[tx]', label, 'via wallet_sendCalls', calls.length, 'call(s)');
-          const base = { version: '2.0.0', chainId: '0x2105', from: userAddress, atomicRequired: false,
-            calls: calls.map((c) => ({ to: c.to, data: c.data, value: '0x0' })) };
-          let r;
-          try {
-            r = await withTimeout(walletEip1193.request({ method: 'wallet_sendCalls', params: [{ ...base,
-              capabilities: { dataSuffix: { value: BUILDER_CODE_SUFFIX, optional: true } } }] }), 300000, label + ' (wallet approval)');
-          } catch (capErr) {
-            if (!isUnsupportedErr(capErr) && !/capabilit/i.test(capErr?.message || '')) throw capErr;
-            console.warn('[tx] dataSuffix capability rejected, retrying without it', capErr?.message);
-            r = await withTimeout(walletEip1193.request({ method: 'wallet_sendCalls', params: [base] }), 300000, label + ' (wallet approval)');
-          }
-          const sent = { kind: 'calls', id: typeof r === 'string' ? r : r?.id };
-          console.log('[tx]', label, 'calls id', sent.id);
-          await pollConfirm(finalCheck, sent, label);
-          return sent;
-        } catch (e) {
-          // Only a user rejection or an on-chain failure is final; any other wallet_sendCalls error (5700/5710/5750,
-          // -32602 bad params, ...) falls back to a plain eth_sendTransaction that every EOA wallet supports.
-          if (e?.code === 4001 || /failed on-chain|not confirmed after/.test(String(e?.message))) throw e;
-          console.warn('[tx] wallet_sendCalls failed, falling back to eth_sendTransaction', e?.code, e?.message);
-          sendCallsSupported = false;
-        }
+    async function sendViaCalls(calls, finalCheck, label) {
+      console.log('[tx]', label, 'via wallet_sendCalls', calls.length, 'call(s)');
+      const base = { version: '2.0.0', chainId: '0x2105', from: userAddress, atomicRequired: false,
+        calls: calls.map((c) => ({ to: c.to, data: c.data, value: '0x0' })) };
+      let r;
+      try {
+        r = await withTimeout(walletEip1193.request({ method: 'wallet_sendCalls', params: [{ ...base,
+          capabilities: { dataSuffix: { value: BUILDER_CODE_SUFFIX, optional: true } } }] }), 300000, label + ' (wallet approval)');
+      } catch (capErr) {
+        if (!isUnsupportedErr(capErr) && !/capabilit|suffix/i.test(capErr?.message || '')) throw capErr;
+        console.warn('[tx] dataSuffix capability rejected, retrying without it', capErr?.message);
+        r = await withTimeout(walletEip1193.request({ method: 'wallet_sendCalls', params: [base] }), 300000, label + ' (wallet approval)');
       }
+      const sent = { kind: 'calls', id: typeof r === 'string' ? r : r?.id };
+      console.log('[tx]', label, 'calls id', sent.id);
+      await pollConfirm(finalCheck, sent, label);
+      sent.txHash = await callsTxHash(sent);
+      return sent;
+    }
+    async function sendViaTransactions(calls, finalCheck, label) {
       await ensureBase(walletEip1193);
       let sent = null;
       for (let i = 0; i < calls.length; i++) {
         const c = calls[i];
         console.log('[tx]', label, `via eth_sendTransaction (${i + 1}/${calls.length})`);
         const id = await withTimeout(walletEip1193.request({ method: 'eth_sendTransaction', params: [{ from: userAddress, to: c.to, data: c.data, value: '0x0' }] }), 300000, label + ' (wallet approval)');
-        sent = { kind: 'tx', id };
+        sent = { kind: 'tx', id, txHash: id };
         console.log('[tx]', label, 'returned id', id, '(may be a smart-account operation id)');
         if (i < calls.length - 1) await pollConfirm(c.check || (async () => true), sent, label + ` step ${i + 1}`);
       }
       await pollConfirm(finalCheck, sent, label);
       return sent;
     }
+    async function sendAndConfirm(calls, finalCheck, label) {
+      if (!walletEip1193 || !userAddress) throw new Error('Connect your wallet first');
+      calls = calls.map((c) => ({ ...c, data: withBuilderCode(c.data) }));
+      const smartOnly = isSmartOnly();
+      // A smart account with exactly 0 ETH cannot pay for the operation: say so before asking it to sign anything.
+      if (smartOnly && !GAS_SPONSORED && (await ethBalanceWei()) === 0n) throw needsGasError(null);
+      let callsErr = null, triedCalls = false;
+      if (smartOnly || await supportsSendCalls()) {
+        triedCalls = true;
+        try { return await sendViaCalls(calls, finalCheck, label); }
+        catch (e) {
+          // Only a user rejection, a gas problem or an on-chain failure is final. Smart accounts have no other send
+          // path. For other wallets any other wallet_sendCalls error (5700/5710/5750, -32602 bad params, ...) falls
+          // back to a plain eth_sendTransaction that every EOA wallet supports.
+          if (smartOnly || isFinalErr(e)) throw await explainTxError(e);
+          if (isUnsupportedErr(e)) sendCallsSupported = false;
+          console.warn('[tx] wallet_sendCalls failed, falling back to eth_sendTransaction', e?.code, e?.message);
+          callsErr = e;
+          const probe = await explainTxError(e); // a 0-ETH wallet fails the same way on either path
+          if (probe?.needsGas) throw probe;
+        }
+      }
+      try { return await sendViaTransactions(calls, finalCheck, label); }
+      catch (e) {
+        // A smart wallet that did not advertise batching: eth_sendTransaction says so, so use wallet_sendCalls.
+        if (!triedCalls && isSmartAccountMsg(e)) {
+          console.warn('[tx] wallet is a smart account; retrying with wallet_sendCalls');
+          sendCallsSupported = true;
+          try { return await sendViaCalls(calls, finalCheck, label); } catch (e2) { throw await explainTxError(e2); }
+        }
+        // Prefer the wallet_sendCalls failure over a follow-up "not supported" from the fallback path.
+        throw await explainTxError(callsErr && (isSmartAccountMsg(e) || isUnsupportedErr(e)) ? callsErr : e);
+      }
+    }
+    // END tx-send
     const lbIface = () => new ethers.Interface(lbAbi);
     // v5.12: reads that confirm a tx go to Base directly, never through the wallet's (possibly other-chain) RPC.
     let baseRead = null;
@@ -1301,6 +1381,16 @@
         document.getElementById('fund-eth3').hidden = wei > 30000000000000n; // ~$0.10 of ETH: plenty of gas on Base
       } catch (e) {}
     }
+    // Out of ETH for network fees (e.g. a fresh email sign-in account): open Add funds with the $3 ETH option showing.
+    onNeedsGas = () => {
+      loadAppConfig().then((cfg) => {
+        if (!cfg.onramp || !userAddress) return;
+        const b = document.getElementById('add-funds'), p = document.getElementById('add-funds-panel'), e3 = document.getElementById('fund-eth3');
+        if (!b || !p) return;
+        b.hidden = false; if (e3) e3.hidden = false; p.hidden = false;
+        try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (x) {}
+      }).catch(() => {});
+    };
     async function startOnramp(bundle) {
       if (!userAddress) return uiAlert('Connect first');
       const inHost = !!(window.__inMiniApp && sdk?.actions?.openUrl);
@@ -1713,7 +1803,7 @@ startButton.addEventListener("click", async () => {
         const data = lbIface().encodeFunctionData('submitScore', [gid, signed.score, signed.name, signed.deadline, signed.signature]);
         currentGame = null;
         const sent = await sendAndConfirm([{ to: leaderboardAddress, data }], async () => (await lbRead().games(userAddress, gid)).submitted, 'Submit score');
-        txHash = sent.kind === 'tx' ? sent.id : null;
+        txHash = sent.txHash || null;
         let astMinted = null;
         if (before !== null) {
           const after = await token.balanceOf(userAddress).catch(() => null);
