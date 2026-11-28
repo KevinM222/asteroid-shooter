@@ -1187,7 +1187,7 @@
     function openSignInChooser() {
       if (document.getElementById('signin-modal')) return;
       const close = () => wrap.remove();
-      const status = el('div', { id: 'signin-status', style: 'min-height:18px;color:#F7931A;font-size:13px;margin:8px 0 0' });
+      const status = el('div', { id: 'signin-status' });
       const setStatus = (t) => { status.textContent = t || ''; };
       const done = async (prov, kind) => { close(); rememberSignIn(kind); await connectWallet(false, prov); };
       const fail = (e) => { console.warn('[signin]', e); setStatus(e?.code === 4001 ? 'Cancelled' : (e?.shortMessage || e?.message || String(e)).slice(0, 160)); };
@@ -1239,12 +1239,12 @@
       smsBtn.addEventListener('click', () => mkOtpFlow('sms'));
       loadAppConfig().then((c) => { if (c.cdpProjectId) { emailBtn.hidden = false; smsBtn.hidden = false; getCdp().catch(() => {}); } });
 
-      const cbLink = el('a', { id: 'signin-cbw', href: 'https://go.cb-w.com/dapp?cb_url=' + encodeURIComponent(location.origin + '/'), target: '_blank', rel: 'noopener noreferrer', style: 'color:#9cf;font-size:13px' }, 'Have Coinbase Wallet / the Base app? Open the game there');
+      const cbLink = el('a', { id: 'signin-cbw', class: 'signin-cbw', href: 'https://go.cb-w.com/dapp?cb_url=' + encodeURIComponent(location.origin + '/'), target: '_blank', rel: 'noopener noreferrer' }, 'Have Coinbase Wallet / the Base app? Open the game there');
       const box = el('div', { class: 'signin-box', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'signin-title' },
-        el('h3', { id: 'signin-title', style: 'margin:0 0 6px;color:#32FF9A' }, 'Sign in to play'),
-        el('div', { style: 'font-size:12px;color:#aaa;margin-bottom:10px' }, 'Your game account is a Base wallet. Pick one:'),
+        el('h3', { id: 'signin-title' }, 'Sign in to play'),
+        el('div', { class: 'signin-lead' }, 'Your game account is a Base wallet. Pick one:'),
         baseBtn, emailBtn, smsBtn, emailBox, status,
-        el('div', { style: 'margin-top:10px' }, cbLink),
+        cbLink,
         el('button', { id: 'signin-close', class: 'signin-cancel', onclick: close }, 'Cancel'));
       const wrap = el('div', { id: 'signin-modal', class: 'signin-wrap' }, box);
       wrap.addEventListener('click', (e) => { if (e.target === wrap) close(); });
@@ -1314,7 +1314,29 @@
     } catch (e) {}
 
     // v5.13: silent=true restores a previously connected wallet on load with eth_accounts (never prompts).
-    document.getElementById('connect-wallet').addEventListener('click', () => connectWallet(false));
+    function openSettingsPanel() {
+      const gear = document.getElementById('settings-btn'), panel = document.getElementById('settings-panel');
+      if (!panel) return;
+      panel.hidden = false;
+      if (gear) gear.setAttribute('aria-expanded', 'true');
+    }
+    function showConnectedChip() {
+      const button = document.getElementById('connect-wallet');
+      if (!button || !userAddress) return;
+      const short = userAddress.slice(0, 6) + '...' + userAddress.slice(-4);
+      button.disabled = false;
+      button.classList.add('wallet-chip');
+      const dot = document.createElement('span');
+      dot.className = 'chip-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      button.replaceChildren(dot, document.createTextNode(short));
+      button.setAttribute('aria-label', 'Connected as ' + short + '. Open settings');
+      button.title = 'Settings & sign out';
+    }
+    document.getElementById('connect-wallet').addEventListener('click', () => {
+      if (userAddress) { openSettingsPanel(); return; }
+      connectWallet(false);
+    });
     // Player name + avatar in the top bar (mini-app username/pfp when available, else the short address).
     function showIdentity() {
       let displayName = userAddress.slice(0,6) + '...' + userAddress.slice(-4);
@@ -1338,6 +1360,7 @@
       isConnecting = true;
       const button = document.getElementById('connect-wallet');
       const prevText = button.innerText;
+      button.classList.remove('wallet-chip');
       button.innerText = 'Connecting...';
       button.disabled = true;
       try {
@@ -1378,8 +1401,7 @@
         showIdentity();
         sdkReady.then(() => { if (userAddress) showIdentity(); }); // mini-app username/avatar may arrive later
 
-        button.innerText = 'Connected';
-        button.disabled = true;
+        showConnectedChip();
         document.getElementById('start-game').disabled = false;
 
         await updateUsdcBalance().catch(() => {});
@@ -1736,7 +1758,9 @@ startButton.addEventListener("click", async () => {
       try {
         const usdc = new ethers.Contract(usdcAddress, usdcAbi, provider);
         const bal = await usdc.balanceOf(userAddress);
-        document.getElementById("usdc-balance").innerText = `USDC: ${ethers.formatUnits(bal, 6)}`;
+        const raw = ethers.formatUnits(bal, 6);
+        const n = Number(raw);
+        document.getElementById("usdc-balance").innerText = `USDC: ${Number.isFinite(n) ? n.toFixed(2) : raw}`;
       } catch (err) { console.error("USDC balance error:", err); }
     }
 

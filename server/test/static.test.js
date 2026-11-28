@@ -170,6 +170,25 @@ test("sign-in chooser + Add funds UI present, hidden in game mode, email/SMS gat
   assert.match(gameJs, /ast_onramp_pending/);
 });
 
+test("Add funds, wallet chip, header USDC, and sign-in popup are easy to read on a phone", () => {
+  assert.match(page, /#add-funds \{[^}]*min-height:44px/);
+  assert.match(page, /#add-funds \{[^}]*font-weight:700/);
+  assert.match(page, /#add-funds \{[^}]*background:#32FF9A/);
+  assert.match(page, /#add-funds \{[^}]*color:#0A0F2E/);
+  assert.match(page, /#identity-bar \.status-items \{[^}]*flex-wrap:wrap/);
+  assert.match(page, /#identity-bar \.status-items > span \{ white-space:nowrap/);
+  assert.match(page, /#connect-wallet\.wallet-chip/);
+  assert.match(page, /\.chip-dot \{[^}]*background:#32FF9A/);
+  assert.match(page, /\.signin-box \{[^}]*box-sizing: border-box/);
+  assert.match(page, /\.signin-box \.signin-cbw/);
+  assert.match(gameJs, /function showConnectedChip\(/);
+  assert.match(gameJs, /if \(userAddress\) \{ openSettingsPanel\(\); return; \}/);
+  assert.doesNotMatch(gameJs, /button\.innerText = 'Connected'/);
+  assert.match(gameJs, /n\.toFixed\(2\)/, "header USDC rounded to 2 decimals");
+  assert.match(gameJs, /class: 'signin-cbw'/);
+  assert.match(gameJs, /class: 'signin-lead'/);
+});
+
 test("CSP allows the CDP / Base Account hosts the lazy SDKs talk to", () => {
   const csp = vercel.headers.flatMap((h) => h.headers).find((h) => /^Content-Security-Policy/.test(h.key) && /script-src/.test(h.value)).value;
   for (const host of ["https://api.cdp.coinbase.com", "https://keys.coinbase.com", "https://secure-wallet.cdp.coinbase.com"]) assert.ok(csp.includes(host), host);
