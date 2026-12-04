@@ -4,7 +4,7 @@ import { generateKeyPairSync, verify } from "node:crypto";
 import handler, { redirectFor } from "../../api/onramp.js";
 import configHandler from "../../api/config.js";
 import { MemoryStore } from "../guards.js";
-import { cdpJwt, parseRequest, partnerUserRef, publicConfig, BUNDLES } from "../onramp.js";
+import { cdpJwt, parseRequest, partnerUserRef, publicConfig, paymasterUrl, BUNDLES } from "../onramp.js";
 
 // Fresh Ed25519 test key in CDP's format: base64(seed32 || pub32). Generated per run, never a real key.
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -148,4 +148,22 @@ test("legacy ECDSA PEM keys sign ES256", () => {
   const [h, c, s] = jwt.split(".");
   assert.equal(JSON.parse(Buffer.from(h, "base64url")).alg, "ES256");
   assert.ok(verify("sha256", Buffer.from(`${h}.${c}`), { key: ecPub, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url")));
+});
+
+test("paymaster flag: off by default (key omitted), on only for a valid CDP paymaster https URL", () => {
+  const off = publicConfig({});
+  assert.equal("paymasterUrl" in off, false);
+  assert.equal("paymasterUrl" in publicConfig({ CDP_PAYMASTER_URL: "" }), false);
+  const good = "https://api.developer.coinbase.com/rpc/v1/base/AbCdEf123456_-xyz";
+  assert.equal(publicConfig({ CDP_PAYMASTER_URL: good }).paymasterUrl, good);
+  assert.equal(paymasterUrl({ CDP_PAYMASTER_URL: "  " + good + "  " }), good);
+  for (const bad of [
+    "http://api.developer.coinbase.com/rpc/v1/base/AbCdEf123456",          // not https
+    "https://evil.example.com/rpc/v1/base/AbCdEf123456",                   // not a CDP host
+    "https://api.developer.coinbase.com.evil.com/rpc/v1/base/AbCdEf123456",
+    "https://user:pw@api.developer.coinbase.com/rpc/v1/base/AbCdEf123456",
+    "https://api.developer.coinbase.com/rpc/v1/base-sepolia/AbCdEf123456",  // wrong chain
+    "https://api.developer.coinbase.com/other",
+    "javascript:alert(1)", "not a url",
+  ]) assert.equal(paymasterUrl({ CDP_PAYMASTER_URL: bad }), null, bad);
 });

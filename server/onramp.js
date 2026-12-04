@@ -8,6 +8,8 @@
 //   CDP_PROJECT_ID       public CDP project id (embedded-wallet email/SMS sign-in); optional, defaults to the
 //                        game's project below; "off" hides email/SMS sign-in
 //   CDP_ONRAMP_SANDBOX   "1" = sandbox mode (partnerUserRef "sandbox-…": no real money moves); optional
+//   CDP_PAYMASTER_URL    CDP Paymaster endpoint for gas sponsorship of smart-account wallets. NOT SET = sponsorship off (default).
+//                        Setting it costs real money (actual gas x 1.07): see docs/GAS-SPONSORSHIP.md before you do.
 import { createHash, createPrivateKey, randomBytes, sign } from "node:crypto";
 import { getAddress, isAddress } from "ethers";
 import { RejectError } from "./signer.js";
@@ -32,7 +34,27 @@ export const DEFAULT_CDP_PROJECT_ID = "2b9579c1-2d80-43b0-9c24-3b7ae2a9f524";
 export function publicConfig(env = process.env) {
   const raw = env.CDP_PROJECT_ID === undefined || env.CDP_PROJECT_ID === "" ? DEFAULT_CDP_PROJECT_ID : env.CDP_PROJECT_ID;
   const projectId = /^[0-9a-f-]{16,64}$/i.test(raw) ? raw : null;
-  return { onramp: onrampConfigured(env), cdpProjectId: projectId, bundles: Object.keys(BUNDLES) };
+  const cfg = { onramp: onrampConfigured(env), cdpProjectId: projectId, bundles: Object.keys(BUNDLES) };
+  // Gas sponsorship is OFF unless CDP_PAYMASTER_URL is set to a valid CDP paymaster endpoint. The key is omitted
+  // (not null) when off, so /api/config is byte-for-byte what it was before this feature existed.
+  const pm = paymasterUrl(env);
+  if (pm) cfg.paymasterUrl = pm;
+  return cfg;
+}
+
+// CDP Paymaster & Bundler endpoint, e.g. https://api.developer.coinbase.com/rpc/v1/base/<client-key>. The browser
+// hands it to the wallet as the EIP-5792 paymasterService capability, so it is public by design: protect it with the
+// CDP Portal domain + contract allowlist and spend caps, never by hiding it. Anything else disables sponsorship.
+export const PAYMASTER_HOSTS = ["api.developer.coinbase.com", "api.cdp.coinbase.com"];
+export function paymasterUrl(env = process.env) {
+  const raw = String(env.CDP_PAYMASTER_URL || "").trim();
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" || u.username || u.password || u.port || u.hash || !PAYMASTER_HOSTS.includes(u.hostname)) return null;
+    if (!/^\/rpc\/v1\/base(\/[A-Za-z0-9_-]{8,128})?\/?$/.test(u.pathname)) return null; // Base mainnet only
+    return u.toString();
+  } catch { return null; }
 }
 
 const b64u = (b) => Buffer.from(b).toString("base64url");
