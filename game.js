@@ -172,9 +172,14 @@
     // or a receipt: success = the expected on-chain state change, read back from the chain.
     let walletEip1193 = null;
     let sendCallsSupported = null;
-    // v5.14: gas. CDP embedded smart accounts pay gas in ETH from the account itself (no paymaster is configured:
-    // sponsorship costs actual gas x 1.07 and needs Kevin's approval). Set true only if a paymaster is ever enabled.
-    const GAS_SPONSORED = false;
+    // v5.14: gas. CDP embedded smart accounts pay gas in ETH from the account itself unless a paymaster is configured.
+    // v5.15: gas sponsorship is built but OFF. The server (/api/config) only returns paymasterUrl when the CDP_PAYMASTER_URL
+    // env var is set (it is not: sponsorship costs actual gas x 1.07 and needs Kevin's approval). When it is set, smart
+    // accounts send wallet_sendCalls with capabilities.paymasterService = { url }; if the sponsored send fails for any
+    // reason except the player rejecting, the same calls are retried once unsponsored (the 0-ETH message still applies).
+    let paymasterUrl = null;               // https URL from /api/config, or null (off)
+    let lastSendSponsored = false;         // did the most recent wallet_sendCalls attempt carry the paymaster capability?
+    let loadSponsor = async () => {};      // hook: fills paymasterUrl from /api/config; set below, no-op in tests
     const LOW_GAS_WEI = 100000000000000n; // 0.0001 ETH: below this a smart-account operation is likely to fail on fees
     let onNeedsGas = () => {};            // UI hook (reveals + Add funds / $3 ETH); set below, no-op in tests
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -187,6 +192,9 @@
     const GAS_MSG = 'Your wallet needs a little ETH to pay network fees (a few cents covers many games). Tap "+ Add funds" and choose "$3 ETH for gas", then try again.';
     const walletKind = () => walletEip1193?.__astKind || null;      // 'cdp' | 'base' | null (injected / mini-app)
     const isSmartOnly = () => walletKind() === 'cdp';               // CDP embedded wallet is always a smart account
+    // Sponsor only smart accounts we know accept the paymasterService capability (CDP embedded + Base Account). Injected EOA
+    // wallets never get it.
+    const sponsorActive = () => !!paymasterUrl && (walletKind() === 'cdp' || walletKind() === 'base');
     // Friendly text for anything that can go wrong sending; raw RPC / SDK noise is never shown.
     function friendlyTxMessage(err) {
       const raw = String(err?.shortMessage || err?.reason || err?.info?.error?.message || err?.message || err || '');
@@ -214,7 +222,7 @@
     async function explainTxError(e) {
       if (!e || e.needsGas || isRejectedErr(e)) return e;
       const raw = String(e?.message || '');
-      if (!GAS_SPONSORED && (isSmartOnly() || GAS_LIKE.test(raw) || /failed on-chain/.test(raw))) {
+      if (!lastSendSponsored && (isSmartOnly() || GAS_LIKE.test(raw) || /failed on-chain/.test(raw))) {
         const bal = await ethBalanceWei();
         if (bal !== null && bal < LOW_GAS_WEI) return needsGasError(e);
       }
@@ -290,14 +298,24 @@
       console.log('[tx]', label, 'via wallet_sendCalls', calls.length, 'call(s)');
       const base = { version: '2.0.0', chainId: '0x2105', from: userAddress, atomicRequired: false,
         calls: calls.map((c) => ({ to: c.to, data: c.data, value: '0x0' })) };
+      const suffixCap = { dataSuffix: { value: BUILDER_CODE_SUFFIX, optional: true } };
+      const ask = (capabilities) => withTimeout(walletEip1193.request({ method: 'wallet_sendCalls', params: [capabilities ? { ...base, capabilities } : base] }), 300000, label + ' (wallet approval)');
       let r;
+      lastSendSponsored = false;
+      if (sponsorActive()) {
+        try { lastSendSponsored = true; r = await ask({ ...suffixCap, paymasterService: { url: paymasterUrl } }); }
+        catch (spErr) {
+          lastSendSponsored = false;
+          if (isRejectedErr(spErr) || spErr?.needsGas) throw spErr;
+          console.warn('[tx] sponsored send failed, retrying without the paymaster', spErr?.code, spErr?.message);
+        }
+      }
       try {
-        r = await withTimeout(walletEip1193.request({ method: 'wallet_sendCalls', params: [{ ...base,
-          capabilities: { dataSuffix: { value: BUILDER_CODE_SUFFIX, optional: true } } }] }), 300000, label + ' (wallet approval)');
+        if (r === undefined) r = await ask(suffixCap);
       } catch (capErr) {
         if (!isUnsupportedErr(capErr) && !/capabilit|suffix/i.test(capErr?.message || '')) throw capErr;
         console.warn('[tx] dataSuffix capability rejected, retrying without it', capErr?.message);
-        r = await withTimeout(walletEip1193.request({ method: 'wallet_sendCalls', params: [base] }), 300000, label + ' (wallet approval)');
+        r = await ask(null);
       }
       const sent = { kind: 'calls', id: typeof r === 'string' ? r : r?.id };
       console.log('[tx]', label, 'calls id', sent.id);
@@ -324,7 +342,9 @@
       calls = calls.map((c) => ({ ...c, data: withBuilderCode(c.data) }));
       const smartOnly = isSmartOnly();
       // A smart account with exactly 0 ETH cannot pay for the operation: say so before asking it to sign anything.
-      if (smartOnly && !GAS_SPONSORED && (await ethBalanceWei()) === 0n) throw needsGasError(null);
+      lastSendSponsored = false;
+      try { await loadSponsor(); } catch (e) { /* sponsorship stays off */ }
+      if (smartOnly && !sponsorActive() && (await ethBalanceWei()) === 0n) throw needsGasError(null);
       let callsErr = null, triedCalls = false;
       if (smartOnly || await supportsSendCalls()) {
         triedCalls = true;
@@ -1196,8 +1216,10 @@
     function loadAppConfig() {
       if (appConfig) return Promise.resolve(appConfig);
       return appConfigP ||= fetch('/api/config', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : {}).catch(() => ({}))
-        .then((j) => (appConfig = { onramp: !!j.onramp, cdpProjectId: typeof j.cdpProjectId === 'string' ? j.cdpProjectId : null }));
+        .then((j) => (appConfig = { onramp: !!j.onramp, cdpProjectId: typeof j.cdpProjectId === 'string' ? j.cdpProjectId : null,
+          paymasterUrl: typeof j.paymasterUrl === 'string' && /^https:\/\//.test(j.paymasterUrl) ? j.paymasterUrl : null }));
     }
+    loadSponsor = () => loadAppConfig().then((c) => { paymasterUrl = c.paymasterUrl || null; });
     const _scripts = {};
     function loadVendor(src, sri, globalName) {
       if (window[globalName]) return Promise.resolve(window[globalName]);
