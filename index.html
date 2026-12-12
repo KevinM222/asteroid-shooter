@@ -153,6 +153,11 @@
     #add-funds:hover { filter:brightness(1.08); box-shadow:0 0 24px #32FF9A, 0 0 12px #F7931A; }
     #add-funds-panel { margin: 4px auto; padding: 6px 8px; max-width: 340px; font-size: 13px; color: #ccc; border: 1px solid #32FF9A; border-radius: 8px; background: rgba(10,15,46,.92); text-align: center; }
     #add-funds-panel[hidden], #add-funds[hidden], #sign-out-row[hidden] { display: none !important; }
+    #identity-bar .gas-row { flex:1 1 100%; display:flex; justify-content:center; }
+    #gas-pill { display:inline-block; padding:3px 12px; font-size:12px; font-weight:700; letter-spacing:.02em; color:#32FF9A; border:1px solid #32FF9A; border-radius:999px; background:rgba(50,255,154,.08); font-variant-numeric:tabular-nums; white-space:nowrap; }
+    #gas-pill.ended { color:#F7931A; border-color:#F7931A; background:rgba(247,147,26,.08); }
+    #gas-pill[hidden] { display:none !important; }
+    body.game-mode #gas-pill { display:none !important; }
     #add-funds-panel button { margin: 4px 3px; padding: 6px 12px; font-size: 13px; }
     #add-funds-panel .af-title { margin-bottom: 2px; }
     #add-funds-panel .af-hint { color: #888; font-size: 11px; }
@@ -210,13 +215,14 @@
       <button id="buy-25">25 Lives</button>
       <button id="buy-50">50 Lives</button>
     </div>
+    <div class="gas-row"><span id="gas-pill" role="status" aria-live="polite" hidden></span></div>
     <div class="fund-row"><button id="add-funds" type="button" hidden aria-controls="add-funds-panel">+ Add funds</button></div>
     <div id="add-funds-panel" hidden>
       <div class="af-title">Add USDC with card, Apple Pay or Google Pay <span class="af-hint">(via Coinbase · opens a new tab)</span></div>
       <button type="button" id="fund-usdc5" data-bundle="usdc5">$5 USDC</button>
       <button type="button" id="fund-usdc10" data-bundle="usdc10">$10 USDC</button>
       <button type="button" id="fund-eth3" data-bundle="eth3" hidden>$3 ETH for gas</button>
-      <div class="af-hint">Then tap a lives pack above. New wallet? Each game needs a tiny bit of ETH for gas.</div>
+      <div class="af-hint" id="af-gas-hint">Then tap a lives pack above. New wallet? Each game needs a tiny bit of ETH for gas.</div>
     </div>
   </div>
 
