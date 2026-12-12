@@ -17,16 +17,18 @@ function load({ balance = 10n ** 15n } = {}) {
   const factory = new Function("env", `
     const { withTimeout, readProvider, console } = env;
     let userAddress = null;
+    const leaderboardAddress = env.LB;
     ${region}
     return {
       sendAndConfirm, friendlyTxMessage, explainTxError,
       setWallet(w, a) { walletEip1193 = w; userAddress = a; sendCallsSupported = null; },
       setHook(f) { onNeedsGas = f; },
       setPaymaster(u) { paymasterUrl = u; },
+      setSponsoredHook(f) { onSponsoredTx = f; },
     };
   `);
   const api = factory({
-    withTimeout,
+    withTimeout, LB,
     console: { log() {}, warn() {}, error() {} },
     readProvider: () => ({ getBalance: async () => balance, getTransactionReceipt: async () => null }),
   });
@@ -206,11 +208,15 @@ test("error mapping: raw RPC / SDK errors become plain sentences", () => {
 // ---- gas sponsorship (paymaster): built but OFF unless the server flag (paymasterUrl) is set ----
 const PM = "https://api.developer.coinbase.com/rpc/v1/base/testkey1234";
 const okStatus = { status: 200, receipts: [] };
+// Calls the paymaster may sponsor: the game's own actions on LeaderboardV2 (real selectors)
+const claim = { to: LB, data: "0xafb81dc2", check: async () => true };
+const start = { to: LB, data: "0xd65ab5f2" };
+const buyCalls = [{ to: USDC, data: "0x095ea7b3" + "00".repeat(64), check: async () => true }, { to: LB, data: "0xd78ca4cc" + "00".repeat(32) }];
 
 test("paymaster OFF (default): no paymasterService capability is sent", async () => {
   const { api, log } = load();
   api.setWallet(wallet("cdp", { wallet_sendCalls: "0x" + "ab".repeat(32), wallet_getCallsStatus: okStatus }, log), ME);
-  await api.sendAndConfirm([calls2[1]], async () => true, "Claim");
+  await api.sendAndConfirm([claim], async () => true, "Claim");
   const caps = log.find((l) => l.method === "wallet_sendCalls").params[0].capabilities;
   assert.equal(caps.paymasterService, undefined);
   assert.ok(caps.dataSuffix);
@@ -220,7 +226,7 @@ test("paymaster ON, CDP smart account: paymasterService.url + Builder Code suffi
   const { api, log } = load({ balance: 0n });
   api.setPaymaster(PM);
   api.setWallet(wallet("cdp", { wallet_sendCalls: "0x" + "ab".repeat(32), wallet_getCallsStatus: okStatus }, log), ME);
-  await api.sendAndConfirm(calls2, async () => true, "Buy lives");
+  await api.sendAndConfirm([claim, start], async () => true, "Claim + start");
   const sends = log.filter((l) => l.method === "wallet_sendCalls");
   assert.equal(sends.length, 1);
   const p = sends[0].params[0];
@@ -234,7 +240,7 @@ test("paymaster ON, Base Account: also sponsored", async () => {
   const { api, log } = load();
   api.setPaymaster(PM);
   api.setWallet(wallet("base", { wallet_sendCalls: "0xdef", wallet_getCallsStatus: okStatus }, log), ME);
-  await api.sendAndConfirm([calls2[1]], async () => true, "Claim");
+  await api.sendAndConfirm([claim], async () => true, "Claim");
   assert.deepEqual(log.find((l) => l.method === "wallet_sendCalls").params[0].capabilities.paymasterService, { url: PM });
 });
 
@@ -242,7 +248,7 @@ test("paymaster ON, injected EOA wallet: never gets the capability, still eth_se
   const { api, log } = load();
   api.setPaymaster(PM);
   api.setWallet(wallet(null, { wallet_getCapabilities: {}, eth_chainId: "0x2105", eth_sendTransaction: "0x" + "ee".repeat(32) }, log), ME);
-  const sent = await api.sendAndConfirm([calls2[1]], async () => true, "Claim");
+  const sent = await api.sendAndConfirm([claim], async () => true, "Claim");
   assert.equal(sent.kind, "tx");
   assert.ok(!methods(log).includes("wallet_sendCalls"));
 });
@@ -251,7 +257,7 @@ test("paymaster ON, injected smart wallet (atomic supported): not sponsored (kin
   const { api, log } = load();
   api.setPaymaster(PM);
   api.setWallet(wallet(null, { wallet_getCapabilities: { "0x2105": { atomic: { status: "supported" } } }, wallet_sendCalls: "0xabc", wallet_getCallsStatus: okStatus }, log), ME);
-  await api.sendAndConfirm([calls2[1]], async () => true, "Claim");
+  await api.sendAndConfirm([claim], async () => true, "Claim");
   assert.equal(log.find((l) => l.method === "wallet_sendCalls").params[0].capabilities.paymasterService, undefined);
 });
 
@@ -263,7 +269,7 @@ test("paymaster ON but the policy rejects the sponsored call: retried once unspo
     wallet_sendCalls: (params) => (++n === 1 ? Object.assign(new Error("request denied - rejected by paymaster policy"), { code: -32003 }) : "0x" + "ab".repeat(32)),
     wallet_getCallsStatus: okStatus,
   }, log), ME);
-  const sent = await api.sendAndConfirm([calls2[1]], async () => true, "Claim");
+  const sent = await api.sendAndConfirm([claim], async () => true, "Claim");
   const sends = log.filter((l) => l.method === "wallet_sendCalls");
   assert.equal(sends.length, 2);
   assert.ok(sends[0].params[0].capabilities.paymasterService);
@@ -276,7 +282,7 @@ test("paymaster ON, sponsor fails AND 0 ETH: falls back to the friendly 'add ETH
   const { api, log } = load({ balance: 0n });
   api.setPaymaster(PM);
   api.setWallet(wallet("cdp", { wallet_sendCalls: Object.assign(new Error("AA21 didn't pay prefund"), { code: -32003 }) }, log), ME);
-  await assert.rejects(api.sendAndConfirm([calls2[1]], async () => true, "Claim"), (e) => e.needsGas === true);
+  await assert.rejects(api.sendAndConfirm([claim], async () => true, "Claim"), (e) => e.needsGas === true);
   assert.equal(log.filter((l) => l.method === "wallet_sendCalls").length, 2, "sponsored try, then unsponsored try");
 });
 
@@ -284,7 +290,7 @@ test("paymaster ON: user rejection is final, no unsponsored retry", async () => 
   const { api, log } = load();
   api.setPaymaster(PM);
   api.setWallet(wallet("cdp", { wallet_sendCalls: Object.assign(new Error("User rejected the request."), { code: 4001 }) }, log), ME);
-  await assert.rejects(api.sendAndConfirm([calls2[1]], async () => true, "Claim"));
+  await assert.rejects(api.sendAndConfirm([claim], async () => true, "Claim"));
   assert.equal(log.filter((l) => l.method === "wallet_sendCalls").length, 1);
 });
 
@@ -295,7 +301,48 @@ test("paymaster ON: wallet that rejects capabilities entirely still ends up send
     wallet_sendCalls: (params) => (params[0].capabilities ? Object.assign(new Error("unsupported capability"), { code: 5700 }) : "0xdef"),
     wallet_getCallsStatus: okStatus,
   }, log), ME);
-  await api.sendAndConfirm([calls2[1]], async () => true, "Claim");
+  await api.sendAndConfirm([claim], async () => true, "Claim");
   const sends = log.filter((l) => l.method === "wallet_sendCalls").map((l) => Object.keys(l.params[0].capabilities || {}));
   assert.deepEqual(sends, [["dataSuffix", "paymasterService"], ["dataSuffix"], []]);
+});
+
+test("paymaster ON: buying lives (approve + buyLives) is never sponsored, 0-ETH check still applies", async () => {
+  const { api, log } = load({ balance: 0n });
+  api.setPaymaster(PM);
+  api.setWallet(wallet("cdp", { wallet_sendCalls: "0x01" }, log), ME);
+  await assert.rejects(api.sendAndConfirm(buyCalls, async () => true, "Buy lives"), (e) => e.needsGas === true);
+  assert.equal(methods(log).length, 0, "no wallet call, no sponsor attempt");
+  const r = load({ balance: 10n ** 16n });
+  r.api.setPaymaster(PM);
+  r.api.setWallet(wallet("cdp", { wallet_sendCalls: "0x" + "ab".repeat(32), wallet_getCallsStatus: okStatus }, r.log), ME);
+  await r.api.sendAndConfirm(buyCalls, async () => true, "Buy lives");
+  assert.equal(r.log.find((l) => l.method === "wallet_sendCalls").params[0].capabilities.paymasterService, undefined);
+});
+
+test("paymaster ON: submitScore and claimLifeGrant selectors are sponsorable; unknown selector is not", async () => {
+  for (const [sel, expect] of [["0xa807a1e0", true], ["0x7172e21e", true], ["0xdeadbeef", false]]) {
+    const { api, log } = load();
+    api.setPaymaster(PM);
+    api.setWallet(wallet("cdp", { wallet_sendCalls: "0x" + "ab".repeat(32), wallet_getCallsStatus: okStatus }, log), ME);
+    await api.sendAndConfirm([{ to: LB, data: sel + "00".repeat(32) }], async () => true, "x");
+    const caps = log.find((l) => l.method === "wallet_sendCalls").params[0].capabilities;
+    assert.equal(!!caps.paymasterService, expect, sel);
+  }
+});
+
+test("countdown hook fires after a sponsored transaction only", async () => {
+  let n = 0;
+  let r = load(); r.api.setPaymaster(PM); r.api.setSponsoredHook(() => n++);
+  r.api.setWallet(wallet("cdp", { wallet_sendCalls: "0x" + "ab".repeat(32), wallet_getCallsStatus: okStatus }, r.log), ME);
+  await r.api.sendAndConfirm([claim], async () => true, "Claim");
+  assert.equal(n, 1);
+  r = load(); r.api.setSponsoredHook(() => n++); // sponsorship off
+  r.api.setWallet(wallet("cdp", { wallet_sendCalls: "0x" + "ab".repeat(32), wallet_getCallsStatus: okStatus }, r.log), ME);
+  await r.api.sendAndConfirm([claim], async () => true, "Claim");
+  assert.equal(n, 1, "unsponsored send does not tick the countdown");
+  r = load({ balance: 10n ** 16n }); r.api.setPaymaster(PM); r.api.setSponsoredHook(() => n++);
+  let k = 0;
+  r.api.setWallet(wallet("cdp", { wallet_sendCalls: () => (++k === 1 ? Object.assign(new Error("request denied - free gas credits exhausted"), { code: -32001 }) : "0x" + "ab".repeat(32)), wallet_getCallsStatus: okStatus }, r.log), ME);
+  await r.api.sendAndConfirm([claim], async () => true, "Claim");
+  assert.equal(n, 1, "sponsor refused then the player paid: not a free transaction");
 });

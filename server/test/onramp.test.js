@@ -4,7 +4,7 @@ import { generateKeyPairSync, verify } from "node:crypto";
 import handler, { redirectFor } from "../../api/onramp.js";
 import configHandler from "../../api/config.js";
 import { MemoryStore } from "../guards.js";
-import { cdpJwt, parseRequest, partnerUserRef, publicConfig, paymasterUrl, BUNDLES } from "../onramp.js";
+import { cdpJwt, parseRequest, partnerUserRef, publicConfig, BUNDLES } from "../onramp.js";
 
 // Fresh Ed25519 test key in CDP's format: base64(seed32 || pub32). Generated per run, never a real key.
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -118,10 +118,10 @@ test("missing CDP env -> 503 everywhere, config says onramp off; no crash, no CD
   assert.equal(res.statusCode, 503); assert.equal(cdp.calls.length, 0);
   assert.deepEqual(publicConfig({}), { onramp: false, cdpProjectId: "2b9579c1-2d80-43b0-9c24-3b7ae2a9f524", bundles: ["usdc5", "usdc10", "eth3"] });
   assert.equal(publicConfig({ CDP_PROJECT_ID: "off" }).cdpProjectId, null);
-  const cres = fakeRes(); configHandler({ method: "GET", headers: {} }, cres, { env: {} });
+  const cres = fakeRes(); await configHandler({ method: "GET", headers: {} }, cres, { env: {} });
   assert.equal(cres.statusCode, 200); assert.equal(cres.body.onramp, false);
-  const cres2 = fakeRes(); configHandler({ method: "GET", headers: {} }, cres2, { env: ENV });
-  assert.deepEqual(cres2.body, { onramp: true, cdpProjectId: ENV.CDP_PROJECT_ID, bundles: ["usdc5", "usdc10", "eth3"] });
+  const cres2 = fakeRes(); await configHandler({ method: "GET", headers: {} }, cres2, { env: ENV });
+  assert.deepEqual(cres2.body, { onramp: true, cdpProjectId: ENV.CDP_PROJECT_ID, bundles: ["usdc5", "usdc10", "eth3"], gasCountdown: null });
   noSecret(JSON.stringify(cres2.body)); assert.ok(!JSON.stringify(cres2.body).includes(ENV.CDP_API_KEY_ID));
   assert.equal(publicConfig({ CDP_PROJECT_ID: "<script>" }).cdpProjectId, null);
 });
@@ -150,20 +150,7 @@ test("legacy ECDSA PEM keys sign ES256", () => {
   assert.ok(verify("sha256", Buffer.from(`${h}.${c}`), { key: ecPub, dsaEncoding: "ieee-p1363" }, Buffer.from(s, "base64url")));
 });
 
-test("paymaster flag: off by default (key omitted), on only for a valid CDP paymaster https URL", () => {
-  const off = publicConfig({});
-  assert.equal("paymasterUrl" in off, false);
-  assert.equal("paymasterUrl" in publicConfig({ CDP_PAYMASTER_URL: "" }), false);
-  const good = "https://api.developer.coinbase.com/rpc/v1/base/AbCdEf123456_-xyz";
-  assert.equal(publicConfig({ CDP_PAYMASTER_URL: good }).paymasterUrl, good);
-  assert.equal(paymasterUrl({ CDP_PAYMASTER_URL: "  " + good + "  " }), good);
-  for (const bad of [
-    "http://api.developer.coinbase.com/rpc/v1/base/AbCdEf123456",          // not https
-    "https://evil.example.com/rpc/v1/base/AbCdEf123456",                   // not a CDP host
-    "https://api.developer.coinbase.com.evil.com/rpc/v1/base/AbCdEf123456",
-    "https://user:pw@api.developer.coinbase.com/rpc/v1/base/AbCdEf123456",
-    "https://api.developer.coinbase.com/rpc/v1/base-sepolia/AbCdEf123456",  // wrong chain
-    "https://api.developer.coinbase.com/other",
-    "javascript:alert(1)", "not a url",
-  ]) assert.equal(paymasterUrl({ CDP_PAYMASTER_URL: bad }), null, bad);
+test("publicConfig never carries paymaster data (that is api/config + server/paymaster.js)", () => {
+  const c = publicConfig({ CDP_PAYMASTER_URL: "https://api.developer.coinbase.com/rpc/v1/base/AbCdEf123456" });
+  assert.deepEqual(Object.keys(c).sort(), ["bundles", "cdpProjectId", "onramp"]);
 });
