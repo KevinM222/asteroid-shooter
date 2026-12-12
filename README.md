@@ -24,6 +24,8 @@ No secrets belong in this repo; see .gitignore.
   `/icon.png` (1024x1024), `/splash.png` (200x200), `/hero.png` (1200x630). Unknown paths now 404.
 
 ## Manifest (`/.well-known/farcaster.json`)
+**Current status and exact signing steps for Kevin: [docs/FARCASTER-SIGNING.md](docs/FARCASTER-SIGNING.md).** Check with `node scripts/farcaster-association.mjs check`; apply the signed values with `node scripts/farcaster-association.mjs apply <header> <payload> <signature>`.
+
 `accountAssociation` contains placeholders and must be signed by Kevin's account:
 1. Deploy (merge) so the manifest is live at https://asteroidsshooter.app/.well-known/farcaster.json
 2. Generate the association with either
