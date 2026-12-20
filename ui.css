@@ -3,20 +3,21 @@
    Palette keeps the existing #32FF9A green, #0052FF Base blue and #F7931A orange accents. */
 
 :root {
-  /* color */
-  --c-bg: #05081a;
-  --c-bg-2: #0A0F2E;
-  --c-surface: rgba(13, 19, 52, 0.92);
-  --c-surface-2: rgba(20, 28, 70, 0.9);
-  --c-line: rgba(140, 160, 230, 0.22);
-  --c-line-strong: rgba(140, 160, 230, 0.4);
-  --c-text: #F2F5FF;
-  --c-muted: #AEB8DC;      /* ~8.5:1 on --c-bg-2 */
-  --c-green: #32FF9A;
-  --c-green-ink: #03150C;  /* text on green */
-  --c-blue: #0052FF;
-  --c-blue-soft: #8FB0FF;
-  --c-orange: #F7931A;
+  /* color – retro-arcade cyan / navy-purple / warm-orange palette */
+  --c-bg: #0a0e27;
+  --c-bg-2: #140d33;
+  --c-bg-3: #1a0a3a;
+  --c-surface: rgba(14, 18, 52, 0.92);
+  --c-surface-2: rgba(24, 24, 72, 0.9);
+  --c-line: rgba(0, 229, 255, 0.22);
+  --c-line-strong: rgba(0, 229, 255, 0.45);
+  --c-text: #F2F7FF;
+  --c-muted: #B6C2E2;      /* >8:1 on --c-bg */
+  --c-green: #00E5FF;      /* primary arcade cyan interactive accent */
+  --c-green-ink: #04131E;  /* >12:1 ink on #00E5FF */
+  --c-blue: #0052FF;       /* Base blue for wallet connect */
+  --c-blue-soft: #7DD3FC;
+  --c-orange: #FF6B35;     /* warm orange warnings / secondary / thrusters */
   --c-danger: #FF6B6B;
   /* spacing */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px;
@@ -28,7 +29,7 @@
   --e-1: 0 2px 8px rgba(0, 0, 0, .35);
   --e-2: 0 10px 30px rgba(0, 0, 0, .45);
   --e-glow-blue: 0 0 0 1px rgba(0, 82, 255, .55), 0 8px 28px rgba(0, 82, 255, .28);
-  --e-glow-green: 0 6px 22px rgba(50, 255, 154, .28);
+  --e-glow-green: 0 6px 22px rgba(0, 229, 255, .28);
   --touch: 44px;
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
@@ -299,4 +300,125 @@ body.game-mode #score-display {
   .buy-buttons button { min-height: var(--touch); padding: 6px 12px !important; font-size: 13px !important; }
   #identity-bar .status-items > span:not(.dot) { font-size: 13px; padding: 2px 8px; }
   #tasks-section, #leaderboard { margin-left: 8px !important; margin-right: 8px !important; }
+}
+
+
+/* ---------- Audio mute button & settings extras ---------- */
+#mute-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--touch); min-height: var(--touch); width: var(--touch); height: var(--touch);
+  padding: 0; border-radius: var(--r-md);
+  background: var(--c-surface-2); color: var(--c-text);
+  border: 1px solid var(--c-line); box-shadow: none !important;
+  font-size: 18px; vertical-align: middle; margin: 0 2px;
+}
+@media (max-width: 440px) {
+  #connect-wallet, #start-game { padding: 10px 13px !important; font-size: 14px !important; margin: 2px !important; }
+}
+#mute-btn:hover { border-color: var(--c-green); color: var(--c-green); }
+#mute-btn[aria-pressed="true"] { color: var(--c-orange); border-color: rgba(255, 107, 53, 0.55); }
+
+#settings-panel label { display: block; margin: 8px 0; }
+#tutorial-row { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--c-line); }
+#replay-tutorial {
+  min-height: var(--touch); padding: 8px 14px; border-radius: var(--r-sm);
+  background: rgba(0, 229, 255, 0.14); color: var(--c-green);
+  border: 1px solid rgba(0, 229, 255, 0.45); box-shadow: none !important;
+  font-weight: 600; font-size: var(--t-sm);
+}
+#replay-tutorial:hover { background: rgba(0, 229, 255, 0.24); }
+
+/* ---------- HUD shield-hit feedback ---------- */
+#hud .hud-shields.hit .hud-value {
+  color: var(--c-orange);
+  transform: scale(1.22);
+  transition: transform 140ms var(--ease), color 140ms var(--ease);
+}
+
+/* ---------- First-run onboarding tutorial overlay ---------- */
+#tutorial-overlay {
+  position: fixed;
+  left: 50%;
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  width: min(420px, calc(100vw - 24px));
+  background: linear-gradient(160deg, rgba(10, 14, 39, 0.96), rgba(26, 10, 58, 0.96));
+  border: 1.5px solid rgba(0, 229, 255, 0.55);
+  border-radius: var(--r-lg);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 229, 255, 0.2);
+  padding: 14px 16px;
+  z-index: 2500;
+  color: var(--c-text);
+  text-align: left;
+  backdrop-filter: blur(10px);
+}
+#tutorial-overlay[hidden] { display: none !important; }
+body.game-mode #tutorial-overlay { display: none !important; }
+
+.tut-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-bottom: 6px;
+}
+.tut-step {
+  font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--c-green);
+}
+.tut-dots { display: inline-flex; gap: 5px; margin-left: 8px; vertical-align: middle; }
+.tut-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: rgba(182, 194, 226, 0.28);
+}
+.tut-dot.active { background: var(--c-green); box-shadow: 0 0 8px rgba(0, 229, 255, 0.7); }
+.tut-dot.done { background: var(--c-orange); }
+
+.tut-skip {
+  min-height: var(--touch); min-width: var(--touch);
+  padding: 6px 12px; border-radius: var(--r-sm);
+  background: rgba(14, 18, 52, 0.7); border: 1px solid var(--c-line);
+  box-shadow: none !important;
+  color: var(--c-muted); font-size: var(--t-xs); font-weight: 600;
+}
+.tut-skip:hover { color: var(--c-text); border-color: var(--c-line-strong); }
+
+.tut-title {
+  margin: 0 0 4px; font-size: var(--t-lg); font-weight: 800; color: #FFFFFF !important; text-shadow: none !important;
+}
+.tut-body {
+  margin: 0 0 12px; font-size: var(--t-sm); line-height: 1.45; color: var(--c-muted);
+}
+.tut-status {
+  margin: -4px 0 10px; font-size: var(--t-xs); font-weight: 700; color: var(--c-green);
+  min-height: 16px;
+}
+.tut-actions {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-end;
+}
+.tut-btn-primary {
+  min-height: var(--touch); padding: 10px 18px; border-radius: var(--r-md);
+  background: var(--c-green); color: var(--c-green-ink);
+  border: 0; font-weight: 800; font-size: var(--t-sm);
+  box-shadow: var(--e-glow-green);
+}
+.tut-btn-secondary {
+  min-height: var(--touch); padding: 10px 14px; border-radius: var(--r-md);
+  background: rgba(255, 107, 53, 0.18); color: #FFD2C0;
+  border: 1px solid rgba(255, 107, 53, 0.55); box-shadow: none !important;
+  font-weight: 700; font-size: var(--t-sm);
+}
+.tut-btn-connect {
+  min-height: var(--touch); padding: 10px 16px; border-radius: var(--r-md);
+  background: var(--c-blue); color: #FFFFFF;
+  border: 0; font-weight: 700; font-size: var(--t-sm);
+}
+
+.tut-highlight {
+  position: relative;
+  outline: 2.5px solid var(--c-green) !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px rgba(0, 229, 255, 0.25) !important;
+  border-radius: var(--r-pill);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud .hud-shields.hit .hud-value { transform: none; transition: none; }
 }

@@ -226,10 +226,13 @@
   <div style="text-align:center">
     <button id="connect-wallet">Connect Wallet</button>
     <button id="start-game" disabled>Start Game</button>
+    <button id="mute-btn" type="button" aria-label="Mute sound" aria-pressed="false" title="Toggle sound">🔊</button>
     <button id="settings-btn" type="button" aria-label="Settings" aria-expanded="false" aria-controls="settings-panel" title="Settings">⚙</button>
   </div>
   <div id="settings-panel" hidden>
     <label><input type="checkbox" id="tilt-setting" checked> Tilt steering <span class="settings-hint">(tilt your phone to move the ship)</span></label>
+    <label><input type="checkbox" id="music-setting"> Ambient space music <span class="settings-hint">(off by default)</span></label>
+    <div id="tutorial-row"><button type="button" id="replay-tutorial">Replay tutorial</button> <span class="settings-hint">(quick interactive walkthrough)</span></div>
     <div id="sign-out-row" hidden><button type="button" id="sign-out">Sign out</button> <span class="settings-hint">(email / Sign in with Base)</span></div>
   </div>
   <div class="more-apps" id="more-apps-home"></div>
@@ -301,6 +304,7 @@
   <!-- Farcaster / Base mini-app SDK (self-hosted, npm @farcaster/miniapp-sdk@0.3.0, `npm run build:sdk`) is loaded by game.js
        only inside a mini-app host (iframe or ReactNativeWebView); its SRI hash lives in game.js (MINIAPP_SDK_SRI). -->
 
+  <script src="/audio.js" defer></script>
   <script src="/game.js" defer></script>
   <script src="/ui.js" defer></script>
   <script>

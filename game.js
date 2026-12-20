@@ -448,9 +448,9 @@
       stars.forEach(st => st.destroy()); stars = [];
       if (!(width > 0 && height > 0)) return;
       const density = Phaser.Math.Clamp(width * height / (800 * 500), 0.3, 3); // 220 stars at 800x500
-      const layers = [ { n: 120, speed: 0.5, alpha: 0.4, size: 1, color: 0xffffff },
-                       { n: 60,  speed: 1.1, alpha: 0.65, size: 1.6, color: 0x4488FF },
-                       { n: 40,  speed: 2.4, alpha: 0.95, size: 2.2, color: 0x32FF9A } ];
+      const layers = [ { n: 115, speed: 0.45, alpha: 0.42, size: 1.0, color: 0xE2E8F0 },
+                       { n: 60,  speed: 1.05, alpha: 0.65, size: 1.5, color: 0x7DD3FC },
+                       { n: 35,  speed: 2.2,  alpha: 0.92, size: 2.1, color: 0x00E5FF } ];
       const sizeK = Math.max(0.6, baseScale);
       layers.forEach(L => {
         for (let i = 0, n = Math.round(L.n * density); i < n; i++) {
@@ -556,6 +556,176 @@
       }
     }
 
+    // === Retro-arcade art & feel helpers (visual only; hitboxes, scoring & timers unchanged) ===
+    function buildNebulaTexture(scene) {
+      if (scene.textures.exists('bg-nebula')) return;
+      const tex = scene.textures.createCanvas('bg-nebula', 512, 512);
+      const ctx = tex.getContext();
+      const bg = ctx.createLinearGradient(0, 0, 0, 512);
+      bg.addColorStop(0, '#0a0e27');
+      bg.addColorStop(0.55, '#120d33');
+      bg.addColorStop(1, '#1a0a3a');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 512);
+      // Soft cyan & magenta nebula clouds (low alpha so gameplay stays crisp)
+      const clouds = [
+        [110, 145, 220, 'rgba(0, 229, 255, 0.11)', 'rgba(0, 229, 255, 0)'],
+        [395, 210, 240, 'rgba(217, 70, 239, 0.12)', 'rgba(217, 70, 239, 0)'],
+        [240, 410, 230, 'rgba(0, 229, 255, 0.08)', 'rgba(0, 229, 255, 0)'],
+        [430, 430, 170, 'rgba(255, 107, 53, 0.06)', 'rgba(255, 107, 53, 0)'],
+      ];
+      clouds.forEach(([x, y, r, c0, c1]) => {
+        const g = ctx.createRadialGradient(x, y, 8, x, y, r);
+        g.addColorStop(0, c0);
+        g.addColorStop(1, c1);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 512);
+      });
+      tex.refresh();
+    }
+
+    function buildAsteroidTextures(scene) {
+      if (scene.textures.exists('ast-0')) return;
+      // 4 distinct irregular faceted rocky shapes (2x crisp at 128x128 for ~20-23px base radius)
+      const variants = [
+        { pts: [[-10,-42],[18,-38],[40,-16],[44,12],[22,38],[-8,42],[-36,24],[-42,-8],[-28,-32]], craters: [[-12,-10,9],[14,12,11],[-4,20,6]], ore: '#00e5ff', orePts: [[6,-18],[18,-10],[10,-2]] },
+        { pts: [[0,-44],[26,-32],[42,-4],[34,26],[8,40],[-24,36],[-42,10],[-36,-22]], craters: [[10,-12,8],[-14,8,10],[4,22,5]], ore: '#ff6b35', orePts: [[-16,-14],[-4,-20],[-8,-4]] },
+        { pts: [[-14,-38],[12,-42],[36,-22],[40,6],[24,34],[-4,38],[-32,26],[-40,-4],[-26,-26]], craters: [[-8,-6,8],[12,10,7]], ore: null, orePts: [] },
+        { pts: [[4,-44],[30,-28],[44,2],[32,32],[2,44],[-28,30],[-44,0],[-30,-30]], craters: [[-14,-12,10],[16,6,9],[-2,18,7]], ore: '#00e5ff', orePts: [[14,-14],[24,-2],[12,2]] },
+      ];
+      variants.forEach((v, idx) => {
+        const tex = scene.textures.createCanvas('ast-' + idx, 128, 128);
+        const ctx = tex.getContext();
+        ctx.translate(64, 64);
+
+        // Main rocky polygon (#4a3c31)
+        ctx.beginPath();
+        v.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        ctx.fillStyle = '#4a3c31';
+        ctx.fill();
+
+        // Shadow facet on lower-right half
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = '#2f251e';
+        ctx.beginPath();
+        ctx.moveTo(-50, 26);
+        ctx.lineTo(28, -48);
+        ctx.lineTo(60, 60);
+        ctx.lineTo(-50, 60);
+        ctx.closePath();
+        ctx.fill();
+
+        // Subtle top-left bevel highlight
+        ctx.fillStyle = 'rgba(138, 117, 96, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(-50, -50);
+        ctx.lineTo(44, -50);
+        ctx.lineTo(-10, 6);
+        ctx.lineTo(-50, 14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Craters
+        v.craters.forEach(([cx, cy, cr]) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+          ctx.fillStyle = '#261d17';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(138, 117, 96, 0.55)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // Optional glowing ore vein
+        if (v.ore && v.orePts.length) {
+          ctx.beginPath();
+          v.orePts.forEach(([ox, oy], i) => (i ? ctx.lineTo(ox, oy) : ctx.moveTo(ox, oy)));
+          ctx.closePath();
+          ctx.fillStyle = v.ore;
+          ctx.shadowColor = v.ore;
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+        ctx.restore();
+
+        // Crisp rocky edge highlight (#8a7560)
+        ctx.beginPath();
+        v.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath();
+        ctx.strokeStyle = '#8a7560';
+        ctx.lineWidth = 3.5;
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        tex.refresh();
+      });
+    }
+
+    function drawShipGraphic(g, state) {
+      if (!g) return;
+      g.clear();
+      const s = 1;
+      const damaged = state === 'damaged';
+      const primary = damaged ? 0x00C8E6 : 0x00E5FF;
+      const trim = damaged ? 0xFF6B35 : 0xE0FBFF;
+
+      // Outer angular fighter silhouette (bold, high-contrast)
+      g.fillStyle(primary, 1);
+      g.lineStyle(2.5, trim, 0.95);
+      g.beginPath();
+      g.moveTo(0, -32 * s);
+      g.lineTo(10 * s, -8 * s);
+      g.lineTo(26 * s, 16 * s);
+      g.lineTo(16 * s, 24 * s);
+      g.lineTo(8 * s, 19 * s);
+      g.lineTo(0, 23 * s);
+      g.lineTo(-8 * s, 19 * s);
+      g.lineTo(-16 * s, 24 * s);
+      g.lineTo(-26 * s, 16 * s);
+      g.lineTo(-10 * s, -8 * s);
+      g.closePath();
+      g.fillPath();
+      g.strokePath();
+
+      // Inner dark navy wing panels (2 crisp accent lines max)
+      g.fillStyle(0x0A1636, 0.85);
+      g.fillTriangle(5 * s, -2 * s, 20 * s, 15 * s, 9 * s, 16 * s);
+      g.fillTriangle(-5 * s, -2 * s, -20 * s, 15 * s, -9 * s, 16 * s);
+
+      // Cockpit canopy (bright white-cyan highlight)
+      g.fillStyle(0xFFFFFF, 0.96);
+      g.fillEllipse(0, -10 * s, 8 * s, 14 * s);
+      g.fillStyle(0x00E5FF, 0.45);
+      g.fillEllipse(0, -8 * s, 4.5 * s, 8 * s);
+
+      // Twin warm-orange thruster nozzles (#ff6b35)
+      g.fillStyle(0xFF6B35, 0.95);
+      g.fillTriangle(-11 * s, 21 * s, -4 * s, 21 * s, -7.5 * s, 32 * s);
+      g.fillTriangle(4 * s, 21 * s, 11 * s, 21 * s, 7.5 * s, 32 * s);
+      g.fillStyle(0xFFFFFF, 0.9);
+      g.fillTriangle(-9 * s, 21 * s, -6 * s, 21 * s, -7.5 * s, 27 * s);
+      g.fillTriangle(6 * s, 21 * s, 9 * s, 21 * s, 7.5 * s, 27 * s);
+
+      g._shipState = state || 'normal';
+    }
+
+    // Visual-only hit pause (35–45 ms) via Arcade physics world pause; never alters spawnTimer/shootTimer/scoring.
+    function triggerHitPause(scene, ms) {
+      if (!scene || REDUCED_MOTION || !gameplayActive || gameEnded) return;
+      const now = performance.now();
+      if (scene._hitPauseUntil && now < scene._hitPauseUntil + 120) return; // debounce rapid multi-hits
+      scene._hitPauseUntil = now + ms;
+      try {
+        scene.physics.world.pause();
+        setTimeout(() => {
+          try { if (scene.physics && scene.physics.world) scene.physics.world.resume(); } catch (e) {}
+        }, ms);
+      } catch (e) {}
+    }
+
     class GameScene extends Phaser.Scene {
       constructor() { super({ key: 'GameScene' }); }
 
@@ -566,54 +736,78 @@
         const height = this.scale.height;
         baseScale = computeBaseScale(width, height);
 
-        // Force black background to cover any gaps
-        this.bgRect = this.add.rectangle(0, 0, width, height, 0x000000).setOrigin(0);
+        // Deep navy-to-purple nebula backdrop
+        this.bgRect = this.add.rectangle(0, 0, width, height, 0x0a0e27).setOrigin(0);
+        buildNebulaTexture(this);
+        this.bgNebula = this.add.image(0, 0, 'bg-nebula').setOrigin(0).setDepth(-0.9).setDisplaySize(width, height);
+        buildAsteroidTextures(this);
 
         stars = [];
         buildStars(this);
 
-        // === IMPROVED SHIP (v4.62) ===
+        // === RETRO-ARCADE CYAN FIGHTER SHIP ===
         ship = this.add.graphics({ x: width / 2, y: height * 0.82 });
-        // v5.3: geometry is drawn ONCE in fixed units (s=1); on-screen size comes from ship.setScale(shipScale())
-        // in placeShip, recomputed absolutely from the current canvas size (never compounding, never 0).
-        const s = 1;
-
-        // Main body
-        ship.fillStyle(0x0052FF, 1);
-        ship.lineStyle(4, 0xF7931A, 1);
-        ship.beginPath();
-        ship.moveTo(0, -32 * s);
-        ship.lineTo(26 * s, 18 * s);
-        ship.lineTo(12 * s, 26 * s);
-        ship.lineTo(0, 20 * s);
-        ship.lineTo(-12 * s, 26 * s);
-        ship.lineTo(-26 * s, 18 * s);
-        ship.closePath();
-        ship.fillPath();
-        ship.strokePath();
-
-        // Cockpit
-        ship.fillStyle(0xFFFFFF, 0.95);
-        ship.fillCircle(0, -10 * s, 6 * s);
-
-        // Thrusters
-        ship.fillStyle(0x32FF9A, 0.9);
-        ship.fillTriangle(-10 * s, 22 * s, -3 * s, 22 * s, -6.5 * s, 34 * s);
-        ship.fillTriangle( 3 * s, 22 * s, 10 * s, 22 * s,  6.5 * s, 34 * s);
-
-        ship.fillStyle(0xF7931A, 0.85);
-        ship.fillTriangle(-6 * s, 24 * s, 6 * s, 24 * s, 0, 32 * s);
+        drawShipGraphic(ship, 'normal');
 
         this.physics.add.existing(ship);
         ship.body.setCollideWorldBounds(false); // v5.6: x is clamped in code (bounds+offset body stopped it ~12px short of the right edge)
         ship.body.setAllowGravity(false);
         ship.body.immovable = true;
-        ship.setDepth(5);
+        ship.setDepth(10);
         this.add.existing(ship);
-        // thruster glow: soft halo + flickering flame drawn under the ship (skipped for reduced motion)
+        // thruster glow & shield aura drawn cleanly around the ship
         this.thruster = this.add.graphics().setDepth(4);
+        this.shieldRing = this.add.graphics().setDepth(11);
         this._fxParts = [];
+        this._prevShipX = width / 2;
+        this._tutActive = false;
+        this._tutTarget = null;
+        this._tutLasers = [];
+        this._tutMoved = 0;
         placeShip(this, false);
+
+        // Safe pre-game practice hook for the first-run onboarding tutorial (never touches score, shields, or contract state)
+        const sceneRef = this;
+        window.__astTutorial = {
+          start() {
+            if (gameplayActive) return false;
+            sceneRef._tutActive = true;
+            sceneRef._tutMoved = 0;
+            this.clearTarget();
+            return true;
+          },
+          stop() {
+            sceneRef._tutActive = false;
+            this.clearTarget();
+          },
+          spawnTarget() {
+            if (gameplayActive) return;
+            this.clearTarget();
+            const k = baseScale;
+            const tx = Phaser.Math.Clamp(ship.x, sceneRef.scale.width * 0.28, sceneRef.scale.width * 0.72);
+            const ty = Math.max(64 * k, sceneRef.scale.height * 0.28);
+            const sp = sceneRef.add.sprite(tx, ty, 'ast-0').setScale(0.52 * k).setDepth(8);
+            sp._baseY = ty;
+            sp._phase = 0;
+            sceneRef._tutTarget = sp;
+          },
+          firePractice() {
+            if (gameplayActive || !sceneRef._tutActive || !ship) return;
+            const k = baseScale;
+            const hw = LASER_HALF_W * k;
+            const lz = sceneRef.add.graphics({ x: ship.x - hw, y: ship.y - 34 * k }).setDepth(9);
+            lz.fillStyle(0xFF6B35, 0.85); lz.fillRect(hw - 1.5 * k, 14 * k, 3 * k, 14 * k);
+            lz.fillStyle(0x00E5FF, 0.95); lz.fillRect(0, 0, hw * 2, 22 * k);
+            lz.fillStyle(0xFFFFFF, 1);    lz.fillRect(hw - 1 * k, 1 * k, 2 * k, 16 * k);
+            lz._cx = ship.x;
+            sceneRef._tutLasers.push(lz);
+            window.AstAudio?.laser();
+          },
+          clearTarget() {
+            if (sceneRef._tutTarget) { sceneRef._tutTarget.destroy(); sceneRef._tutTarget = null; }
+            if (sceneRef._tutLasers) { sceneRef._tutLasers.forEach(l => l.destroy()); sceneRef._tutLasers = []; }
+          }
+        };
 
         asteroids = this.physics.add.group();
         lazerGroup = this.physics.add.group();
@@ -637,31 +831,103 @@
         };
         this.input.on('pointerup', endDrag); this.input.on('pointerupoutside', endDrag);
         this.input.on('pointermove', (pointer) => {
-          if (!gameplayActive || !pointer.isDown) return;
+          if ((!gameplayActive && !this._tutActive) || !pointer.isDown) return;
           if (!this._drag || this._drag.id !== pointer.id) this._drag = { id: pointer.id, px: pointer.x, sx: ship.x };
           const half = shipHalfWidth(this);
+          const prevX = ship.x;
           ship.x = Phaser.Math.Clamp(this._drag.sx + (pointer.x - this._drag.px), half, this.scale.width - half);
           if (ship.body) ship.body.reset(ship.x, ship.y);
+          if (this._tutActive && !gameplayActive) {
+            this._tutMoved += Math.abs(ship.x - prevX);
+            if (this._tutMoved > 38) window.dispatchEvent(new CustomEvent('ast:tut-moved'));
+          }
         });
       }
 
       update() {
-        if (!gameplayActive) return;
         const width = this.scale.width;
         const height = this.scale.height;
+        const dt = this.game.loop.delta;
+
+        // Pre-game interactive tutorial mode (visual only; zero effect on score/timers/contracts)
+        if (!gameplayActive) {
+          if (this._tutActive) {
+            const k = baseScale;
+            fxStep(this, dt);
+            stars.forEach(star => {
+              star.y += (REDUCED_MOTION ? star.speedY * 0.25 : star.speedY * 0.55);
+              if (star.y > height + 4) { star.y = -Math.random() * 20; star.x = Math.random() * width; }
+            });
+            const moveSpeed = 5 / baseScale;
+            const prevX = ship.x;
+            if (keys.left.isDown) ship.x -= moveSpeed;
+            else if (keys.right.isDown) ship.x += moveSpeed;
+            ship.x = Phaser.Math.Clamp(ship.x, shipHalfWidth(this), width - shipHalfWidth(this));
+            if (Math.abs(ship.x - prevX) > 0.5) {
+              this._tutMoved += Math.abs(ship.x - prevX);
+              if (this._tutMoved > 38) window.dispatchEvent(new CustomEvent('ast:tut-moved'));
+            }
+            if (Phaser.Input.Keyboard.JustDown(spaceKey)) window.__astTutorial?.firePractice();
+            if (this._tutTarget) {
+              this._tutTarget.rotation += 0.025;
+              this._tutTarget._phase += dt * 0.003;
+              this._tutTarget.y = this._tutTarget._baseY + Math.sin(this._tutTarget._phase) * 6 * k;
+            }
+            for (let i = this._tutLasers.length - 1; i >= 0; i--) {
+              const lz = this._tutLasers[i];
+              lz.y -= 520 * k * (Math.min(dt, 50) / 1000);
+              if (this._tutTarget && Math.abs(lz._cx - this._tutTarget.x) < 34 * k && Math.abs(lz.y - this._tutTarget.y) < 32 * k) {
+                const tx = this._tutTarget.x, ty = this._tutTarget.y;
+                this._tutTarget.destroy(); this._tutTarget = null;
+                lz.destroy(); this._tutLasers.splice(i, 1);
+                fxBurst(this, tx, ty, [0xFFFFFF, 0x00E5FF, 0xFF6B35, 0x8A7560], 14, 150);
+                window.AstAudio?.explosion();
+                window.AstAudio?.haptic(15);
+                window.dispatchEvent(new CustomEvent('ast:tut-shot'));
+                continue;
+              }
+              if (lz.y < -30) { lz.destroy(); this._tutLasers.splice(i, 1); }
+            }
+            if (this.thruster && ship) {
+              const tg = this.thruster;
+              tg.clear();
+              const flick = REDUCED_MOTION ? 1 : 0.85 + Math.random() * 0.3;
+              tg.fillStyle(0xFF6B35, 0.22); tg.fillEllipse(ship.x, ship.y + 32 * k, 20 * k, 24 * k * flick);
+              tg.fillStyle(0x00E5FF, 0.2);  tg.fillEllipse(ship.x, ship.y + 28 * k, 12 * k, 14 * k * flick);
+            }
+          }
+          return;
+        }
+
+        const dx = ship ? (ship.x - (this._prevShipX ?? ship.x)) : 0;
+        if (ship) this._prevShipX = ship.x;
 
         if (this.thruster) {
           const tg = this.thruster, k = baseScale;
           tg.clear();
           if (ship && ship.visible !== false) {
             const flick = REDUCED_MOTION ? 1 : 0.8 + Math.random() * 0.4;
-            const moving = gameplayActive ? 1.15 : 0.8;
-            tg.fillStyle(0x32FF9A, 0.16); tg.fillEllipse(ship.x, ship.y + 30 * k, 26 * k, 30 * k * flick * moving);
-            tg.fillStyle(0xF7931A, 0.22); tg.fillEllipse(ship.x, ship.y + 27 * k, 14 * k, 20 * k * flick * moving);
+            const boost = Math.abs(dx) > 1.2 ? 1.32 : 1.05;
+            const lean = Phaser.Math.Clamp(-dx * 0.8, -6 * k, 6 * k);
+            tg.fillStyle(0xFF6B35, 0.24); tg.fillEllipse(ship.x + lean, ship.y + 33 * k, 22 * k, 28 * k * flick * boost);
+            tg.fillStyle(0x00E5FF, 0.24); tg.fillEllipse(ship.x + lean * 0.5, ship.y + 28 * k, 12 * k, 16 * k * flick * boost);
+            if (!REDUCED_MOTION && Math.abs(dx) > 1.6 && Math.random() < 0.45) {
+              fxBurst(this, ship.x + lean, ship.y + 30 * k, [0xFF6B35, 0x00E5FF], 1, 55);
+            }
           }
-          tg.setVisible(!REDUCED_MOTION || true);
         }
-        fxStep(this, this.game.loop.delta);
+        if (this.shieldRing) {
+          const sg = this.shieldRing, k = baseScale;
+          sg.clear();
+          if (ship && ship.visible !== false && shields > 0) {
+            const pulse = REDUCED_MOTION ? 1 : 0.88 + 0.12 * Math.sin(this.time.now * 0.008);
+            const col = shields === 1 ? 0xFF6B35 : 0x00E5FF;
+            const alpha = shields === 1 ? 0.42 * pulse : 0.22 * pulse;
+            sg.lineStyle(2 * k, col, alpha);
+            sg.strokeCircle(ship.x, ship.y - 2 * k, 34 * k);
+          }
+        }
+        fxStep(this, dt);
         stars.forEach(star => {
           star.y += REDUCED_MOTION ? star.speedY * 0.35 : star.speedY;
           if (star.y > height + 4) { star.y = -Math.random() * 20; star.x = Math.random() * width; }
@@ -683,7 +949,7 @@
 
         asteroids.getChildren().forEach(asteroid => {
           // v5.6: removed setPosition(body.x, body.y) – it copied the hit-box corner onto the sprite every frame
-          asteroid.rotation += 0.05;
+          asteroid.rotation += (asteroid._rotSpeed || 0.04);
         });
 
         lazerGroup.getChildren().forEach(laser => {
@@ -709,38 +975,39 @@
         // object's top-left so the laser's CENTER is exactly ship.x.
         const hw = LASER_HALF_W * k;
         const laser = this.add.graphics({ x: ship.x - hw, y: ship.y - 34 * k });
-        laser.fillStyle(0x32FF9A, 1);
-        laser.fillRect(0, 0, hw * 2, 26 * k);
-        laser.fillStyle(0xF7931A, 0.9);
-        laser.fillRect(hw - 1.2 * k, 4 * k, 2.4 * k, 18 * k);
+        // Short warm orange/pink plasma trail
+        laser.fillStyle(0xFF4D94, 0.55);
+        laser.fillRect(hw - 1.6 * k, 18 * k, 3.2 * k, 12 * k);
+        laser.fillStyle(0xFF6B35, 0.85);
+        laser.fillRect(hw - 1.2 * k, 13 * k, 2.4 * k, 13 * k);
+        // Bright cyan outer bolt + crisp white core
+        laser.fillStyle(0x00E5FF, 0.95);
+        laser.fillRect(0, 0, hw * 2, 20 * k);
+        laser.fillStyle(0xFFFFFF, 1);
+        laser.fillRect(hw - 1.0 * k, 1 * k, 2.0 * k, 16 * k);
+        laser.setDepth(7);
         this.physics.add.existing(laser);
         lazerGroup.add(laser);
         laser.body.setAllowGravity(false);
         laser.body.setSize(hw * 2, 26 * k, false);
         laser.body.setVelocityY(-500 * k);
+        window.AstAudio?.laser();
       }
 
       spawnAsteroid() {
         const k = baseScale;
         const [minX, maxX] = asteroidSpawnRange(this);
         const x = Phaser.Math.FloatBetween(minX, maxX);
-        const R = 20 * k; // drawn around (0,0) so rotation spins in place; object x == center x
-        const asteroid = this.add.graphics({ x: x, y: -45 * k });
-        asteroid.fillStyle(0x3A3F5A, 1);
-        asteroid.lineStyle(2.5, 0xF7931A, 0.9);
-        asteroid.fillCircle(0, 0, R);
-        asteroid.strokeCircle(0, 0, R);
-        asteroid.fillStyle(0x1F2438, 1);
-        asteroid.fillCircle(-5 * k, -7 * k, 4 * k);
-        asteroid.fillCircle(6 * k, 5 * k, 5 * k);
-        if (Math.random() > 0.55) {
-          asteroid.fillStyle(0x32FF9A, 0.85);
-          asteroid.fillCircle(4 * k, -4 * k, 2 * k);
-        }
+        const variant = Math.floor(Math.random() * 4);
+        const visScale = (0.46 + (variant % 3) * 0.05) * k; // slight visual size variation (0.46–0.56 * k)
+        const asteroid = this.add.sprite(x, -45 * k, 'ast-' + variant).setScale(visScale).setDepth(6);
+        asteroid.rotation = Math.random() * Math.PI * 2;
+        asteroid._rotSpeed = (Math.random() < 0.5 ? -1 : 1) * (0.025 + Math.random() * 0.035);
         this.physics.add.existing(asteroid);
         asteroids.add(asteroid);
-        asteroid.body.setSize(AST_R * 2 * k, AST_R * 2 * k, false);
-        asteroid.body.setOffset(-AST_R * k, -AST_R * k); // centered hit box
+        // Keep exact AST_R * 2 * k world-space centered hitbox regardless of visual variant scale
+        const bodyUnits = (AST_R * 2 * k) / visScale;
+        asteroid.body.setSize(bodyUnits, bodyUnits, true);
         asteroid.body.setAllowGravity(false);
         asteroid.body.setVelocityX(0);                  // straight down only – no sideways drift out of range
         const baseSpeed = 120;
@@ -752,12 +1019,20 @@
         if (!gameplayActive || gameEnded) return; // physics keeps running after game over
         const hx = asteroid.x, hy = asteroid.y;
         asteroid.destroy();
-        fxBurst(this, hx, hy, [0xFF6B6B, 0xF7931A, 0xFFFFFF], 12, 150);
+        fxBurst(this, hx, hy, [0xFF6B35, 0x00E5FF, 0xFFFFFF], 14, 165);
+        window.AstAudio?.shipDamage();
+        window.AstAudio?.haptic([25, 30, 45]);
+        window.dispatchEvent(new CustomEvent('ast:shield-hit'));
         if (!REDUCED_MOTION) {
+          triggerHitPause(this, 45);
+          const ring = this.add.circle(ship.x, ship.y, 18 * baseScale).setStrokeStyle(3, 0xFF6B35, 0.95).setDepth(12);
+          this.tweens.add({ targets: ring, scale: 2.6, alpha: 0, duration: 260, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+          this.tweens.add({ targets: ship, alpha: 0.35, duration: 70, yoyo: true, repeat: 2, onComplete: () => { if (ship) ship.setAlpha(1); } });
           try { this.cameras.main.shake(140, 0.006); } catch (e) {}
-          try { this.cameras.main.flash(120, 255, 70, 70, false); } catch (e) {}
+          try { this.cameras.main.flash(110, 255, 107, 53, false); } catch (e) {}
         }
         shields = Math.max(0, shields - 1);
+        drawShipGraphic(ship, shields <= 1 ? 'damaged' : 'shielded');
         updateTopBar().catch(console.error);
         if (shields <= 0) {
           shields = MAX_SHIELDS;
@@ -776,17 +1051,21 @@
 
         const hitX = asteroid ? asteroid.x : laser.x;
         const hitY = asteroid ? asteroid.y : laser.y;
-        const effect = this.add.graphics({ x: hitX, y: hitY });
-        effect.fillStyle(0x32FF9A, 0.8);
-        effect.fillCircle(0, 0, 8);
-        effect.fillStyle(0xF7931A, 0.6);
-        effect.fillCircle(0, 0, 4);
-        this.time.delayedCall(100, () => { if (effect) effect.destroy(); });
+        const effect = this.add.graphics({ x: hitX, y: hitY }).setDepth(8);
+        effect.fillStyle(0xFF6B35, 0.85);
+        effect.fillCircle(0, 0, 9 * baseScale);
+        effect.fillStyle(0xFFFFFF, 0.95);
+        effect.fillCircle(0, 0, 4.5 * baseScale);
+        this.time.delayedCall(90, () => { if (effect) effect.destroy(); });
         if (asteroid) {
-          fxBurst(this, hitX, hitY, [0x32FF9A, 0xF7931A, 0xFFFFFF, 0x8FB0FF], 9, 120);
+          fxBurst(this, hitX, hitY, [0xFFFFFF, 0x00E5FF, 0xFF6B35, 0x8A7560], 11, 135);
+          window.AstAudio?.explosion();
+          window.AstAudio?.haptic(15);
           if (!REDUCED_MOTION) {
-            const ring = this.add.circle(hitX, hitY, 6 * baseScale).setStrokeStyle(2, 0x32FF9A, 0.9).setDepth(6);
-            this.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 260, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+            triggerHitPause(this, 35);
+            try { this.cameras.main.shake(55, 0.0022); } catch (e) {}
+            const ring = this.add.circle(hitX, hitY, 6 * baseScale).setStrokeStyle(2, 0x00E5FF, 0.9).setDepth(8);
+            this.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 240, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
           }
         }
       }
@@ -797,6 +1076,9 @@
         gameEnded = true;
         gameplayActive = false;
         Awake.off();
+        try { if (this.physics && this.physics.world) this.physics.world.resume(); } catch (e) {}
+        if (this.shieldRing) this.shieldRing.clear();
+        drawShipGraphic(ship, 'normal');
         if (this.shootTimer) this.shootTimer.paused = true;
         if (this.spawnTimer) this.spawnTimer.paused = true;
         if (speedRampTimer) speedRampTimer.remove();
@@ -877,6 +1159,7 @@
       if (ship.body) { ship.body.reset(x, y); }
       scene.physics.world.setBounds(0, 0, width, height);
       if (scene.bgRect) scene.bgRect.setSize(width, height);
+      if (scene.bgNebula) scene.bgNebula.setDisplaySize(width, height);
       // v5.4: stars were spawned once at boot (tiny iOS canvas) → all bunched in a band. Rebuild for the real world size.
       if (!scene._starW || Math.abs(width - scene._starW) / scene._starW > 0.1 || Math.abs(height - scene._starH) / scene._starH > 0.1) buildStars(scene);
     }
@@ -1229,6 +1512,9 @@
       speedMultiplier = 1.0;
       canShoot = true;
       if (scene) {
+        try { if (scene.physics && scene.physics.world) scene.physics.world.resume(); } catch (e) {}
+        if (typeof window !== 'undefined' && window.__astTutorial) window.__astTutorial.stop();
+        if (typeof drawShipGraphic === 'function' && typeof ship !== 'undefined') drawShipGraphic(ship, 'shielded');
         if (scene.spawnTimer) { scene.spawnTimer.remove(false); scene.spawnTimer = null; }
         if (scene.shootTimer) { scene.shootTimer.remove(false); scene.shootTimer = null; }
         // leftover asteroids/lasers from the last game would otherwise fall in and count as misses
@@ -1719,14 +2005,15 @@ startButton.addEventListener("click", async () => {
     updateTopBar().catch(console.error);
     setTimeout(() => {
       const countdownText = sceneInstance.add.text(sceneInstance.scale.width / 2, sceneInstance.scale.height / 2, "3", { 
-        fontSize: `${Math.max(48 * baseScale, 60)}px`, fill: "#32FF9A", fontStyle: "bold",
-        stroke: "#F7931A", strokeThickness: 3 
-      }).setOrigin(0.5).setDepth(10);
+        fontSize: `${Math.max(48 * baseScale, 60)}px`, fill: "#00E5FF", fontStyle: "bold",
+        stroke: "#FF6B35", strokeThickness: 3 
+      }).setOrigin(0.5).setDepth(12);
 
       sceneInstance.time.delayedCall(1000, () => countdownText.setText("2"));
       sceneInstance.time.delayedCall(2000, () => countdownText.setText("1"));
       sceneInstance.time.delayedCall(3000, () => {
         countdownText.setText("GO!");
+        window.AstAudio?.chime();
         sceneInstance.time.delayedCall(600, () => {
           countdownText.destroy();
           gameEnded = false; resultsLocked = false;
