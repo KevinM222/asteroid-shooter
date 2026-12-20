@@ -392,6 +392,51 @@
   let hangarTab = 'ship';
   let hangarNotice = null; // { kind: 'ok'|'err'|'info', text: string }
   let hangarBuyingId = null;
+  let hangarSelected = null; // item id whose needs-message is shown
+  let hangarScrollToNeeds = false;
+
+  // What blocks buying this item, as plain sentences. Empty array = affordable.
+  function buyBlockers(st, item) {
+    const out = [];
+    if (!st.connected) { out.push('Sign in to buy with your earned AST.'); return out; }
+    const a = st.afford || {};
+    if (a.chainId !== null && a.chainId !== undefined && Number(a.chainId) !== 8453) out.push('Your wallet is not on Base. Switch your wallet to the Base network.');
+    if (a.astWei !== null && a.astWei !== undefined) {
+      const price = BigInt(Math.round(item.priceAst)) * 10n ** 18n;
+      const have = BigInt(a.astWei);
+      if (have < price) {
+        const missing = price - have;
+        const whole = (missing + 10n ** 18n - 1n) / 10n ** 18n; // round up so "need" is never short
+        out.push('You need ' + whole.toString() + ' more AST. Play and submit scores to earn AST.');
+      }
+    }
+    // Gas: only matters when it isn't sponsored. ETH is read on Base for the signed-in address
+    // (for CDP / Base smart accounts that is the smart-account address that pays the operation).
+    if (!a.sponsored && a.ethWei !== null && a.ethWei !== undefined) {
+      const eth = BigInt(a.ethWei);
+      const low = BigInt(a.lowGasWei || '100000000000000');
+      if (a.smart ? eth === 0n : eth < low) out.push('You need a little ETH on Base for gas (~$0.01). Tap "+ Add funds" and choose "$3 ETH for gas".');
+    }
+    return out;
+  }
+  function affordState(st, item) {
+    if (!st.connected || !st.afford || st.afford.astWei === null || st.afford.astWei === undefined) return 'unknown';
+    return buyBlockers(st, item).length ? 'no' : 'ok';
+  }
+  function shortNeed(st, item) {
+    const a = st.afford || {};
+    const bits = [];
+    if (a.chainId !== null && a.chainId !== undefined && Number(a.chainId) !== 8453) bits.push('Switch to Base');
+    if (a.astWei !== null && a.astWei !== undefined) {
+      const price = BigInt(Math.round(item.priceAst)) * 10n ** 18n, have = BigInt(a.astWei);
+      if (have < price) bits.push('Need ' + ((price - have + 10n ** 18n - 1n) / 10n ** 18n).toString() + ' AST');
+    }
+    if (!a.sponsored && a.ethWei !== null && a.ethWei !== undefined) {
+      const eth = BigInt(a.ethWei), low = BigInt(a.lowGasWei || '100000000000000');
+      if (a.smart ? eth === 0n : eth < low) bits.push('Need ETH for gas');
+    }
+    return bits.join(' · ') || 'Can\'t buy yet';
+  }
 
   function drawPreviewCanvas(canvas, catKey, item) {
     const ctx = canvas.getContext('2d');
@@ -513,7 +558,11 @@
       : 'Guest';
 
     const bannerKind = hangarNotice ? hangarNotice.kind : 'info';
-    const bannerText = hangarNotice
+    const selItem = hangarSelected === null ? null : (api.catalog[hangarTab] || []).find((x) => x.id === hangarSelected);
+    const selNeeds = !hangarNotice && selItem && live && affordState(st, selItem) === 'no' ? buyBlockers(st, selItem) : null;
+    const bannerText = selNeeds
+      ? selItem.name + ': ' + selNeeds.join(' ')
+      : hangarNotice
       ? hangarNotice.text
       : live
         ? 'Buy cosmetics with earned AST · 50% burned, 50% treasury · Equipping is free (0 gas).'
@@ -537,7 +586,7 @@
           tabLabel('laser', 'Lasers') +
           tabLabel('shield', 'Shields') +
         '</div>' +
-        '<div class="hangar-banner ' + bannerKind + '" role="status" aria-live="polite">' + bannerText + '</div>' +
+        '<div class="hangar-banner ' + (selNeeds ? 'err' : bannerKind) + '" role="status" aria-live="polite">' + bannerText + '</div>' +
         '<div class="hangar-body"><div class="hangar-grid" id="hangar-grid"></div></div>' +
       '</div>';
 
@@ -546,6 +595,7 @@
       b.addEventListener('click', () => {
         hangarTab = b.dataset.tab;
         hangarNotice = null;
+        hangarSelected = null;
         renderHangar();
       });
     });
@@ -569,6 +619,39 @@
       const pr = document.createElement('div');
       pr.className = 'skin-price' + (item.priceAst === 0 ? ' free' : '');
       pr.textContent = item.priceAst === 0 ? 'Free · Default' : item.priceAst + ' AST';
+      let afford = 'unknown';
+      if (item.priceAst > 0 && live && !isOwned) {
+        afford = affordState(st, item);
+        if (afford === 'ok') {
+          pr.classList.add('afford-ok');
+          const tag = document.createElement('span'); tag.className = 'afford-tag'; tag.textContent = '✓ Can buy';
+          pr.appendChild(tag);
+        } else if (afford === 'no') {
+          pr.classList.add('afford-no');
+          const tag = document.createElement('span'); tag.className = 'afford-tag'; tag.textContent = '✕ ' + shortNeed(st, item);
+          pr.appendChild(tag);
+        }
+      }
+      const needs = document.createElement('div');
+      needs.className = 'skin-needs';
+      needs.setAttribute('role', 'status');
+      const showNeeds = afford === 'no' && hangarSelected === item.id;
+      needs.hidden = !showNeeds;
+      if (showNeeds) {
+        needs.hidden = true; // full explanation is shown in the Hangar banner (readable width)
+        if (false) { hangarScrollToNeeds = false; requestAnimationFrame(() => needs.scrollIntoView({ block: 'nearest' })); }
+        const ul = document.createElement('ul');
+        buyBlockers(st, item).forEach((t) => { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+        needs.appendChild(ul);
+      }
+      if (afford === 'no') {
+        card.classList.add('is-unaffordable');
+        card.tabIndex = 0;
+        card.setAttribute('aria-label', item.name + ', ' + item.priceAst + ' AST, ' + shortNeed(st, item) + '. Select to see what you need.');
+        const select = () => { hangarSelected = hangarSelected === item.id ? null : item.id; hangarScrollToNeeds = hangarSelected === item.id; renderHangar(); };
+        card.addEventListener('click', (e) => { if (!e.target.closest('button')) select(); });
+        card.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target === card) { e.preventDefault(); select(); } });
+      }
 
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -601,6 +684,7 @@
           btn.textContent = 'Buy · ' + item.priceAst + ' AST';
         }
         btn.addEventListener('click', async () => {
+          if (affordState(api.getState(), item) === 'no') { hangarSelected = item.id; hangarScrollToNeeds = true; renderHangar(); return; }
           hangarBuyingId = item.id;
           hangarNotice = { kind: 'info', text: 'Confirm approve + buy for ' + item.name + ' in your wallet…' };
           renderHangar();
@@ -616,7 +700,7 @@
         });
       }
 
-      card.append(cv, nm, tg, pr, btn);
+      card.append(cv, nm, tg, pr, needs, btn);
       grid.appendChild(card);
     });
   }
@@ -629,6 +713,7 @@
     if (!window.__astHangar) return;
     hangarTab = tab;
     hangarNotice = null;
+    hangarSelected = null;
     if (!hangarModal) {
       hangarModal = document.createElement('div');
       hangarModal.id = 'hangar-modal';
@@ -642,6 +727,13 @@
   }
 
   $('hangar-btn')?.addEventListener('click', () => openHangar('ship'));
+  // After a game ends, refresh balances in the background so the Hangar is current when opened.
+  const resultsEl = $('results-overlay');
+  if (resultsEl) new MutationObserver(() => {
+    if (resultsEl.style.display && resultsEl.style.display !== 'none') window.__astHangar?.refresh?.().catch(() => {});
+  }).observe(resultsEl, { attributes: true, attributeFilter: ['style'] });
+  // If the wallet switches network while the Hangar is open, re-check.
+  try { window.ethereum?.on?.('chainChanged', () => { if (hangarModal && !hangarModal.hidden) window.__astHangar?.refresh?.().then(() => renderHangar()).catch(() => {}); }); } catch (e) {}
   $('results-hangar')?.addEventListener('click', () => openHangar('ship'));
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && hangarModal && !hangarModal.hidden) closeHangar(); });
   window.__astOpenHangar = openHangar;

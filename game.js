@@ -1462,7 +1462,7 @@
       document.body.classList.remove('game-mode');
       optimizeGameSize(); setTimeout(optimizeGameSize, 60);
     }
-    document.addEventListener('touchmove', (e) => { if (document.body.classList.contains('game-mode') && !e.target.closest('#results-overlay')) e.preventDefault(); }, { passive: false });
+    document.addEventListener('touchmove', (e) => { if (document.body.classList.contains('game-mode') && !e.target.closest('#results-overlay, #hangar-modal')) e.preventDefault(); }, { passive: false });
     if (window.visualViewport) window.visualViewport.addEventListener('resize', optimizeGameSize);
     window.addEventListener('resize', optimizeGameSize);
     window.addEventListener('orientationchange', () => setTimeout(optimizeGameSize, 250));
@@ -2250,6 +2250,15 @@ startButton.addEventListener("click", async () => {
     let ownedCosmeticIds = new Set([0]);
     let cachedAstBalance = null;
     let cosmeticBuyBusy = false;
+    // Affordability snapshot for the Hangar (AST + ETH of the signed-in wallet on Base, network, sponsorship).
+    let afford = { astWei: null, ethWei: null, chainId: null, sponsored: false, smart: false, kind: null };
+    async function walletChainId() {
+      try {
+        if (!walletEip1193) return null;
+        const c = await withTimeout(walletEip1193.request({ method: 'eth_chainId' }), 6000, 'chainId');
+        return c === null || c === undefined ? null : Number(BigInt(c));
+      } catch (e) { return null; }
+    }
 
     async function loadCosmeticShopConfig() {
       if (cosmeticShopLoaded) return cosmeticShopAddress;
@@ -2277,6 +2286,13 @@ startButton.addEventListener("click", async () => {
         const tok = new ethers.Contract(tokenAddress, tokenAbi, provider);
         cachedAstBalance = BigInt(await tok.balanceOf(userAddress));
       } catch (e) {}
+      // Read affordability from Base directly (never the wallet's possibly other-chain RPC).
+      const [ethWei, chainId] = await Promise.all([ethBalanceWei(), walletChainId()]);
+      try { await loadSponsor(); } catch (e) {}
+      afford = {
+        astWei: cachedAstBalance, ethWei, chainId,
+        sponsored: sponsorActive(), smart: isSmartOnly() || walletKind() === 'base', kind: walletKind(),
+      };
       if (cosmeticShopAddress) {
         try {
           const shop = new ethers.Contract(cosmeticShopAddress, COSMETIC_SHOP_ABI, provider);
@@ -2302,6 +2318,12 @@ startButton.addEventListener("click", async () => {
         connected: !!userAddress,
         userAddress: userAddress || null,
         astBalanceWei: cachedAstBalance,
+        afford: {
+          ...afford,
+          astWei: afford.astWei === null ? null : afford.astWei.toString(),
+          ethWei: afford.ethWei === null || afford.ethWei === undefined ? null : afford.ethWei.toString(),
+          lowGasWei: LOW_GAS_WEI.toString(),
+        },
         astBalanceFmt: cachedAstBalance === null ? null : Number(ethers.formatEther(cachedAstBalance)).toLocaleString(undefined, { maximumFractionDigits: 2 }),
         ownedIds: [...ownedCosmeticIds],
         equipped: { ...equippedCosmetics },
@@ -2343,6 +2365,8 @@ startButton.addEventListener("click", async () => {
           'function allowance(address,address) view returns (uint256)',
           'function approve(address,uint256) returns (bool)',
         ], provider);
+        const chainNow = await walletChainId();
+        if (chainNow !== null && chainNow !== 8453) throw new Error('Your wallet is not on Base. Switch your wallet to the Base network, then try again.');
         const bal = BigInt(await astRead.balanceOf(userAddress));
         if (bal < BigInt(priceWei)) {
           throw new Error('Not enough AST. Need ' + ethers.formatEther(priceWei) + ' AST, you have ' + Number(ethers.formatEther(bal)).toFixed(2) + ' AST.');
