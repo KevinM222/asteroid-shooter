@@ -20,11 +20,12 @@ test('Hangar Owned label: owned paid items drop price and show Owned above Equip
   assert.match(ui, /pr\.textContent = item\.priceAst \+ ' AST';/);
 });
 
-test('Hangar exposes all 5 category tabs (Ships, Lasers, Shields, Sounds, Asteroids) and sound preview', () => {
-  for (const k of ['ship', 'laser', 'shield', 'sound', 'asteroid']) {
+test('Hangar exposes all 6 category tabs (Ships, Lasers, Shields, Laser Sounds, Explosions, Asteroids) and sound previews', () => {
+  for (const k of ['ship', 'laser', 'shield', 'sound', 'boom', 'asteroid']) {
     assert.match(ui, new RegExp("tabLabel\\('" + k + "'"));
   }
   assert.match(ui, /window\.AstAudio\?\.previewPack\?\.\(item\.id\)/);
+  assert.match(ui, /window\.AstAudio\?\.previewBoom\?\.\(item\.id\)/);
 });
 
 test('cosmetic-only gameplay invariants are completely unchanged', () => {
@@ -42,12 +43,12 @@ test('cosmetic-only gameplay invariants are completely unchanged', () => {
   assert.match(game, /if \(shields <= 0\) \{\s*shields = MAX_SHIELDS;\s*misses\+\+;/);
 });
 
-test('all 30 new items in add-cosmetics/add.js match COSMETIC_CATALOG in game.js', () => {
+test('all themed items in add-cosmetics/add.js match COSMETIC_CATALOG in game.js', () => {
   const newItemRe = /\{\s*id:\s*(\d+),\s*category:\s*(\d+),\s*name:\s*(?:'([^']+)'|"([^"]+)"),\s*theme:\s*'[^']+',\s*priceAst:\s*(\d+)\s*\}/g;
   const adminItems = [...addJs.matchAll(newItemRe)].map((m) => ({
     id: Number(m[1]), category: Number(m[2]), name: m[3] || m[4], priceAst: Number(m[5]),
   }));
-  assert.equal(adminItems.length, 30, 'expected 30 new items in add-cosmetics/add.js');
+  assert.equal(adminItems.length, 56, 'expected 56 themed items (30 original + 26 new) in add-cosmetics/add.js');
 
   const ids = new Set();
   for (const it of adminItems) {
@@ -61,17 +62,35 @@ test('all 30 new items in add-cosmetics/add.js match COSMETIC_CATALOG in game.js
   }
 });
 
-test('audio.js implements all 14 paid sound packs (301..314) across laser, explosion & shipDamage', () => {
-  const laserBlock = audio.slice(audio.indexOf('function playLaserByPack'), audio.indexOf('function playExplosionByPack'));
-  const expBlock = audio.slice(audio.indexOf('function playExplosionByPack'), audio.indexOf('function playShipDamageByPack'));
-  const dmgBlock = audio.slice(audio.indexOf('function playShipDamageByPack'), audio.indexOf('function laser()'));
-  for (let id = 301; id <= 314; id++) {
-    assert.match(laserBlock, new RegExp('case ' + id + ':'), 'laser missing sound ' + id);
-    assert.match(expBlock, new RegExp('case ' + id + ':'), 'explosion missing sound ' + id);
-    assert.match(dmgBlock, new RegExp('case ' + id + ':'), 'shipDamage missing sound ' + id);
+test('audio.js ships a recorded CC0 sample for every laser sound, paired ship-hit sound and explosion sound', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'assets', 'sfx', 'manifest.json'), 'utf8'));
+  const byFile = new Map(manifest.map((m) => [m.file, m]));
+  const expected = ['laser_0', 'boom_0', 'damage_0'];
+  for (let id = 301; id <= 315; id++) expected.push('laser_' + id, 'damage_' + id);
+  for (let id = 501; id <= 515; id++) expected.push('boom_' + id);
+  for (const n of expected) {
+    const p = path.join(root, 'assets', 'sfx', n + '.mp3');
+    assert.ok(fs.existsSync(p), 'missing sample ' + n);
+    const buf = fs.readFileSync(p);
+    assert.ok(buf.length > 500 && buf.length < 50 * 1024, n + ' size ' + buf.length);
+    assert.ok(buf.subarray(0, 3).toString('latin1') === 'ID3' || buf[0] === 0xff, n + ' not MP3');
+    const m = byFile.get('/assets/sfx/' + n + '.mp3');
+    assert.ok(m && m.sources.length && m.sources.every((x) => /CC0/.test(x.license) && /^https:/.test(x.url)), 'credits missing for ' + n);
   }
-  assert.match(audio, /setSoundPack/);
-  assert.match(audio, /previewPack/);
+  assert.equal(manifest.length, expected.length);
+  assert.match(audio, /\/assets\/sfx\//);
+  assert.ok(fs.existsSync(path.join(root, 'SOUND_CREDITS.md')));
+  assert.match(audio, /setExplosionPack/);
+  assert.match(audio, /previewBoom/);
+  assert.match(audio, /ast:audio:muted/);
+});
+
+test("Santa's Sleigh (ship 8) is drawn as a sleigh in game and Hangar preview", () => {
+  assert.match(game, /if \(sk\.motif === 'santa'\) \{/);
+  assert.match(game, /Runners: two gold rails/);
+  assert.match(ui, /item\.motif === 'santa'\) drawSleigh/);
+  // Ship hitbox unchanged
+  assert.match(game, /setSize\(36, 48\)/);
 });
 
 test('owner admin page shows required owner address and disables signing for non-owners', () => {
