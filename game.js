@@ -527,6 +527,35 @@
       setTimeout(() => { banner.style.display = 'none'; }, 3000);
     }
 
+    // === UI upgrade: lightweight canvas polish (visual only; no rules, scoring or timing change) ===
+    const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const FX_MAX_PARTICLES = 90; // hard cap so busy rounds stay at 60fps on mid-range phones
+    function fxBurst(scene, x, y, colors, count, speed) {
+      if (!scene || REDUCED_MOTION) return;
+      scene._fxParts = scene._fxParts || [];
+      const k = baseScale;
+      for (let i = 0; i < count && scene._fxParts.length < FX_MAX_PARTICLES; i++) {
+        const a = Math.random() * Math.PI * 2, v = speed * k * (0.35 + Math.random() * 0.65);
+        const r = (1.4 + Math.random() * 2.2) * k;
+        const g = scene.add.circle(x, y, r, colors[i % colors.length], 0.95).setDepth(6);
+        scene._fxParts.push({ g, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0, max: 320 + Math.random() * 260, r });
+      }
+    }
+    function fxStep(scene, dt) {
+      const parts = scene._fxParts;
+      if (!parts || !parts.length) return;
+      const s = Math.min(dt, 50) / 1000;
+      for (let i = parts.length - 1; i >= 0; i--) {
+        const p = parts[i];
+        p.life += dt;
+        if (p.life >= p.max) { p.g.destroy(); parts.splice(i, 1); continue; }
+        p.vy += 60 * baseScale * s; // slight drift
+        p.g.x += p.vx * s; p.g.y += p.vy * s;
+        const t = 1 - p.life / p.max;
+        p.g.setAlpha(t); p.g.setScale(0.4 + 0.6 * t);
+      }
+    }
+
     class GameScene extends Phaser.Scene {
       constructor() { super({ key: 'GameScene' }); }
 
@@ -581,6 +610,9 @@
         ship.body.immovable = true;
         ship.setDepth(5);
         this.add.existing(ship);
+        // thruster glow: soft halo + flickering flame drawn under the ship (skipped for reduced motion)
+        this.thruster = this.add.graphics().setDepth(4);
+        this._fxParts = [];
         placeShip(this, false);
 
         asteroids = this.physics.add.group();
@@ -618,8 +650,20 @@
         const width = this.scale.width;
         const height = this.scale.height;
 
+        if (this.thruster) {
+          const tg = this.thruster, k = baseScale;
+          tg.clear();
+          if (ship && ship.visible !== false) {
+            const flick = REDUCED_MOTION ? 1 : 0.8 + Math.random() * 0.4;
+            const moving = gameplayActive ? 1.15 : 0.8;
+            tg.fillStyle(0x32FF9A, 0.16); tg.fillEllipse(ship.x, ship.y + 30 * k, 26 * k, 30 * k * flick * moving);
+            tg.fillStyle(0xF7931A, 0.22); tg.fillEllipse(ship.x, ship.y + 27 * k, 14 * k, 20 * k * flick * moving);
+          }
+          tg.setVisible(!REDUCED_MOTION || true);
+        }
+        fxStep(this, this.game.loop.delta);
         stars.forEach(star => {
-          star.y += star.speedY;
+          star.y += REDUCED_MOTION ? star.speedY * 0.35 : star.speedY;
           if (star.y > height + 4) { star.y = -Math.random() * 20; star.x = Math.random() * width; }
         });
 
@@ -706,7 +750,13 @@
 
       hitShip(shipObj, asteroid) {
         if (!gameplayActive || gameEnded) return; // physics keeps running after game over
+        const hx = asteroid.x, hy = asteroid.y;
         asteroid.destroy();
+        fxBurst(this, hx, hy, [0xFF6B6B, 0xF7931A, 0xFFFFFF], 12, 150);
+        if (!REDUCED_MOTION) {
+          try { this.cameras.main.shake(140, 0.006); } catch (e) {}
+          try { this.cameras.main.flash(120, 255, 70, 70, false); } catch (e) {}
+        }
         shields = Math.max(0, shields - 1);
         updateTopBar().catch(console.error);
         if (shields <= 0) {
@@ -732,6 +782,13 @@
         effect.fillStyle(0xF7931A, 0.6);
         effect.fillCircle(0, 0, 4);
         this.time.delayedCall(100, () => { if (effect) effect.destroy(); });
+        if (asteroid) {
+          fxBurst(this, hitX, hitY, [0x32FF9A, 0xF7931A, 0xFFFFFF, 0x8FB0FF], 9, 120);
+          if (!REDUCED_MOTION) {
+            const ring = this.add.circle(hitX, hitY, 6 * baseScale).setStrokeStyle(2, 0x32FF9A, 0.9).setDepth(6);
+            this.tweens.add({ targets: ring, scale: 3.2, alpha: 0, duration: 260, ease: 'Quad.easeOut', onComplete: () => ring.destroy() });
+          }
+        }
       }
 
       // === v4.61: gameOver() correctly inside class ===

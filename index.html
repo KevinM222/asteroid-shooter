@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <!-- Asteroid Shooter -->
   <!-- Base app registry: paste the base.dev tag here, e.g. <meta name="base:app_id" content="..."> -->
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Asteroid Shooter</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <meta name="base:builder_code" content="bc_x7d37t77" />
@@ -189,6 +189,7 @@
     .signin-box .signin-cbw .signin-cbw-go { display:block; margin-top:2px; color:#8ab4ff; font-weight:600; }
     .signin-box button:hover { transform:none; }
   </style>
+  <link rel="stylesheet" href="/ui.css" />
 </head>
 <body>
   <div id="identity-bar">
@@ -301,6 +302,7 @@
        only inside a mini-app host (iframe or ReactNativeWebView); its SRI hash lives in game.js (MINIAPP_SDK_SRI). -->
 
   <script src="/game.js" defer></script>
+  <script src="/ui.js" defer></script>
   <script>
     // === More apps strip: edit app name/url/icon/color/pitch here (one line each) ===
     const MORE_APPS = [
