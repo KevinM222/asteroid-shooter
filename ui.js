@@ -520,27 +520,43 @@
       const baseShip = window.__astHangar?.catalog?.ship?.[0] || { primary: 0x00E5FF, trim: 0xE0FBFF, panel: 0x0A1636, thruster: 0xFF6B35, glow: 0x00E5FF };
       drawFighter(baseShip, 1.35);
       const col = hexCss(item.color), acc = hexCss(item.accent);
+      // Matches in-game shield rendering: soft glow + crisp bright line in the style's own color.
+      ctx.save();
+      ctx.shadowColor = col; ctx.shadowBlur = 12;
       if (item.style === 'pulse') {
-        ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -2, 58, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = acc + 'AA'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -2, 68, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.arc(0, -2, 58, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = 6;
+        ctx.strokeStyle = acc; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, -2, 69, 0, Math.PI * 2); ctx.stroke();
       } else if (item.style === 'hex') {
         const hex = (r, lw, c) => {
           ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath();
           for (let i = 0; i < 6; i++) {
-            const a = -Math.PI / 6 + (Math.PI / 3) * i;
-            const px = Math.cos(a) * r, py = -2 + Math.sin(a) * r;
+            const ang = -Math.PI / 6 + (Math.PI / 3) * i;
+            const px = Math.cos(ang) * r, py = -2 + Math.sin(ang) * r;
             i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
           }
           ctx.closePath(); ctx.stroke();
         };
-        hex(66, 4.2, col);
-        hex(54, 2.2, acc + 'BB');
+        hex(66, 6, col);
+        ctx.shadowBlur = 5;
+        hex(54, 3.2, acc);
       } else if (item.style === 'flame') {
-        ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, -2, 60, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = acc; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -2, 52, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 6.5; ctx.beginPath(); ctx.arc(0, -2, 60, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = acc; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, -2, 52, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 8; i++) {
+          const ang = (Math.PI / 4) * i + 0.3;
+          ctx.strokeStyle = i % 2 ? acc : col; ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * 61, -2 + Math.sin(ang) * 61);
+          ctx.lineTo(Math.cos(ang) * (69 + (i % 3) * 3), -2 + Math.sin(ang) * (69 + (i % 3) * 3));
+          ctx.stroke();
+        }
       } else {
-        ctx.strokeStyle = col + 'CC'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, -2, 58, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.arc(0, -2, 58, 0, Math.PI * 2); ctx.stroke();
+        ctx.shadowBlur = 4;
+        ctx.strokeStyle = acc; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, -2, 52, 0, Math.PI * 2); ctx.stroke();
       }
+      ctx.restore();
     }
     ctx.restore();
   }

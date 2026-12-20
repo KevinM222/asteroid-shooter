@@ -435,6 +435,7 @@
     const MISSES_ALLOWED = 3;
     let lives = null; // v4.64: unknown until read from the Leaderboard contract
     let shields = MAX_SHIELDS;
+    let shieldAbsorbAt = -1; // scene time of the last absorbed shield hit (visual flash only)
     let misses = 0;
     let score = 0;
     let speedRampTimer = null;
@@ -683,8 +684,8 @@
       ],
       shield: [
         { id: 0,   category: 3, name: 'Default Halo',  tagline: 'Clean cyan energy ring',       priceAst: 0,   style: 'halo',  color: 0x00E5FF, accent: 0x7DD3FC },
-        { id: 201, category: 3, name: 'Pulse Ring',    tagline: 'Concentric sonar energy ring', priceAst: 20,  style: 'pulse', color: 0x00E5FF, accent: 0x38BDF8 },
-        { id: 202, category: 3, name: 'Hex Grid',      tagline: 'Faceted hexagonal barrier',    priceAst: 80,  style: 'hex',   color: 0x00E5FF, accent: 0xA855F7 },
+        { id: 201, category: 3, name: 'Pulse Ring',    tagline: 'Concentric sonar energy ring', priceAst: 20,  style: 'pulse', color: 0x3B82F6, accent: 0x93C5FD },
+        { id: 202, category: 3, name: 'Hex Grid',      tagline: 'Faceted hexagonal barrier',    priceAst: 80,  style: 'hex',   color: 0xA855F7, accent: 0xE9D5FF },
         { id: 203, category: 3, name: 'Flame Aura',    tagline: 'Solar orange & gold plasma',   priceAst: 250, style: 'flame', color: 0xFF6B35, accent: 0xFFD166 },
       ],
     };
@@ -972,16 +973,22 @@
           sg.clear();
           if (ship && ship.visible !== false && shields > 0) {
             const t = this.time.now;
-            const pulse = REDUCED_MOTION ? 1 : 0.88 + 0.12 * Math.sin(t * 0.008);
             const warn = shields === 1;
-            const col = warn ? 0xFF6B35 : sh.color;
-            const acc = warn ? 0xFFD166 : sh.accent;
-            const alpha = warn ? 0.46 * pulse : 0.28 * pulse;
+            // Visual only: brighter, thicker rings so each look reads on phones. Radius stays ~34*k.
+            const pulse = REDUCED_MOTION ? 1 : (warn ? 0.72 + 0.28 * Math.sin(t * 0.014) : 0.9 + 0.1 * Math.sin(t * 0.008));
+            // Last shield: a red-orange warning that overrides every style's own color.
+            const col = warn ? 0xFF3B1F : sh.color;
+            const acc = warn ? 0xFFB347 : sh.accent;
+            const alpha = (warn ? 0.95 : 0.85) * pulse;
             const cx = ship.x, cy = ship.y - 2 * k, rad = 34 * k;
+            // soft glow under the crisp line keeps it readable against the nebula
+            sg.lineStyle(7 * k, col, 0.16 * pulse); sg.strokeCircle(cx, cy, rad);
             if (sh.style === 'pulse') {
-              sg.lineStyle(2 * k, col, alpha); sg.strokeCircle(cx, cy, rad);
-              const r2 = REDUCED_MOTION ? rad * 1.12 : rad * (0.94 + 0.18 * ((t * 0.0012) % 1));
-              sg.lineStyle(1.4 * k, acc, alpha * 0.7); sg.strokeCircle(cx, cy, r2);
+              sg.lineStyle(3 * k, col, alpha); sg.strokeCircle(cx, cy, rad);
+              const ph = (t * 0.0012) % 1;
+              const r2 = REDUCED_MOTION ? rad * 1.14 : rad * (0.96 + 0.2 * ph);
+              const fade = REDUCED_MOTION ? 0.7 : 0.85 * (1 - ph) + 0.15;
+              sg.lineStyle(2.2 * k, acc, Math.min(1, alpha * fade)); sg.strokeCircle(cx, cy, r2);
             } else if (sh.style === 'hex') {
               const drawHex = (r, lw, c, a, rot) => {
                 sg.lineStyle(lw, c, a);
@@ -994,15 +1001,38 @@
                 sg.closePath(); sg.strokePath();
               };
               const rot = REDUCED_MOTION ? 0 : (t * 0.0005);
-              drawHex(rad * 1.06, 2.2 * k, col, alpha * 1.15, rot);
-              drawHex(rad * 0.86, 1.2 * k, acc, alpha * 0.65, -rot);
+              drawHex(rad * 1.06, 3.2 * k, col, alpha, rot);
+              drawHex(rad * 0.86, 1.8 * k, acc, Math.min(1, alpha * 0.8), -rot);
             } else if (sh.style === 'flame') {
               const flick = REDUCED_MOTION ? 1 : 0.92 + Math.random() * 0.16;
-              sg.lineStyle(2.6 * k, col, alpha * 1.2); sg.strokeCircle(cx, cy, rad * flick);
-              sg.lineStyle(1.4 * k, acc, alpha * 0.9); sg.strokeCircle(cx, cy, rad * 0.9 * flick);
+              sg.lineStyle(3.8 * k, col, alpha); sg.strokeCircle(cx, cy, rad * flick);
+              sg.lineStyle(2.2 * k, acc, Math.min(1, alpha * 0.95)); sg.strokeCircle(cx, cy, rad * 0.88 * flick);
+              if (!REDUCED_MOTION) {
+                for (let i = 0; i < 8; i++) {
+                  const a = (Math.PI / 4) * i + t * 0.001;
+                  const len = (4 + 4 * Math.random()) * k;
+                  sg.lineStyle(2 * k, i % 2 ? acc : col, alpha * 0.8);
+                  sg.beginPath();
+                  sg.moveTo(cx + Math.cos(a) * rad, cy + Math.sin(a) * rad);
+                  sg.lineTo(cx + Math.cos(a) * (rad + len), cy + Math.sin(a) * (rad + len));
+                  sg.strokePath();
+                }
+              }
             } else {
-              sg.lineStyle(2 * k, col, alpha);
-              sg.strokeCircle(cx, cy, rad);
+              sg.lineStyle(3.2 * k, col, alpha); sg.strokeCircle(cx, cy, rad);
+              sg.lineStyle(1.4 * k, acc, Math.min(1, alpha * 0.7)); sg.strokeCircle(cx, cy, rad * 0.9);
+            }
+            // Absorb flash: a short burst in the style's color right after a shield takes a hit.
+            const age = t - shieldAbsorbAt;
+            if (shieldAbsorbAt > 0 && age >= 0 && age < 320) {
+              const p = age / 320;
+              const fc = warn ? 0xFF3B1F : sh.color;
+              if (REDUCED_MOTION) {
+                sg.lineStyle(4 * k, fc, 0.8 * (1 - p)); sg.strokeCircle(cx, cy, rad);
+              } else {
+                sg.lineStyle((5 - 3 * p) * k, fc, 0.95 * (1 - p)); sg.strokeCircle(cx, cy, rad * (1 + 0.45 * p));
+                sg.lineStyle(2 * k, 0xFFFFFF, 0.7 * (1 - p)); sg.strokeCircle(cx, cy, rad * (1 + 0.2 * p));
+              }
             }
           }
         }
@@ -1114,6 +1144,7 @@
         window.AstAudio?.shipDamage();
         window.AstAudio?.haptic([25, 30, 45]);
         window.dispatchEvent(new CustomEvent('ast:shield-hit'));
+        shieldAbsorbAt = this.time.now;
         if (!REDUCED_MOTION) {
           triggerHitPause(this, 45);
           const ring = this.add.circle(ship.x, ship.y, 18 * baseScale).setStrokeStyle(3, 0xFF6B35, 0.95).setDepth(12);
