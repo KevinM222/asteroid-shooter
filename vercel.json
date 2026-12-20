@@ -114,5 +114,5 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/stamp-assets.mjs"
+  "buildCommand": "node stamp-assets.mjs"
 }

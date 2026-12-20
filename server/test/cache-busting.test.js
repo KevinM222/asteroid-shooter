@@ -9,7 +9,7 @@ const root = path.join(import.meta.dirname, '..', '..');
 const vercel = JSON.parse(fs.readFileSync(path.join(root, 'vercel.json'), 'utf8'));
 
 test('vercel.json runs the asset stamping build step', () => {
-  assert.equal(vercel.buildCommand, 'node scripts/stamp-assets.mjs');
+  assert.equal(vercel.buildCommand, 'node stamp-assets.mjs');
   assert.ok(fs.existsSync(path.join(root, 'scripts', 'stamp-assets.mjs')));
 });
 
