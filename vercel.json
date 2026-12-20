@@ -94,6 +94,26 @@
           "value": "image/x-icon"
         }
       ]
+    },
+    {
+      "source": "/",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/(index.html|about.html|game.js|ui.js|audio.js|ui.css)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ]
     }
-  ]
+  ],
+  "buildCommand": "node stamp-assets.mjs",
+  "outputDirectory": "."
 }
