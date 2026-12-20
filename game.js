@@ -664,17 +664,68 @@
       });
     }
 
+    // === Cosmetic Hangar catalog (purely visual; identical hitboxes, speed, fire rate & shield rules) ===
+    const COSMETIC_CATALOG = {
+      ship: [
+        { id: 0, category: 1, name: 'Default Cyan',    tagline: 'Standard issue arcade fighter', priceAst: 0,   primary: 0x00E5FF, trim: 0xE0FBFF, panel: 0x0A1636, thruster: 0xFF6B35, glow: 0x00E5FF },
+        { id: 1, category: 1, name: 'Solar Flare',     tagline: 'Molten orange & gold hull',     priceAst: 25,  primary: 0xFF6B35, trim: 0xFFD166, panel: 0x3D1206, thruster: 0xFFD166, glow: 0xFF6B35 },
+        { id: 2, category: 1, name: 'Void Stalker',    tagline: 'Deep violet & neon magenta',    priceAst: 75,  primary: 0xA855F7, trim: 0xF472B6, panel: 0x1E0B36, thruster: 0xEC4899, glow: 0xC084FC },
+        { id: 3, category: 1, name: 'Base Blue',       tagline: 'Iconic #0052FF Base tribute',   priceAst: 150, primary: 0x0052FF, trim: 0x93C5FD, panel: 0x071A4B, thruster: 0x38BDF8, glow: 0x0052FF },
+        { id: 4, category: 1, name: 'Emerald Classic', tagline: 'Original #32FF9A arcade green', priceAst: 300, primary: 0x32FF9A, trim: 0xD1FAE5, panel: 0x062B1E, thruster: 0xF7931A, glow: 0x32FF9A },
+        { id: 5, category: 1, name: 'Golden Ace',      tagline: 'Prestige champion gold hull',   priceAst: 600, primary: 0xFACC15, trim: 0xFEF9C3, panel: 0x3B2604, thruster: 0xFF6B35, glow: 0xFDE047 },
+      ],
+      laser: [
+        { id: 0,   category: 2, name: 'Default Cyan',  tagline: 'White-cyan bolt, warm trail',  priceAst: 0,   style: 'default', outer: 0x00E5FF, core: 0xFFFFFF, trail: 0xFF6B35, trail2: 0xFF4D94 },
+        { id: 101, category: 2, name: 'Ion Blue',      tagline: 'High-voltage Base-blue beam',  priceAst: 15,  style: 'ion',     outer: 0x0052FF, core: 0xE0F2FE, trail: 0x38BDF8, trail2: 0x0052FF },
+        { id: 102, category: 2, name: 'Twin Red',      tagline: 'Dual parallel crimson bolts',  priceAst: 50,  style: 'twin',    outer: 0xFF3B5C, core: 0xFFFFFF, trail: 0xFF6B35, trail2: 0xFF3B5C },
+        { id: 103, category: 2, name: 'Plasma Purple', tagline: 'Charged magenta-violet lance', priceAst: 120, style: 'plasma',  outer: 0xA855F7, core: 0xFFFFFF, trail: 0xEC4899, trail2: 0xA855F7 },
+        { id: 104, category: 2, name: 'Gold Tracer',   tagline: 'Blazing gold comet tracer',    priceAst: 350, style: 'gold',    outer: 0xFACC15, core: 0xFFFFFF, trail: 0xFF6B35, trail2: 0xFDE047 },
+      ],
+      shield: [
+        { id: 0,   category: 3, name: 'Default Halo',  tagline: 'Clean cyan energy ring',       priceAst: 0,   style: 'halo',  color: 0x00E5FF, accent: 0x7DD3FC },
+        { id: 201, category: 3, name: 'Pulse Ring',    tagline: 'Concentric sonar energy ring', priceAst: 20,  style: 'pulse', color: 0x00E5FF, accent: 0x38BDF8 },
+        { id: 202, category: 3, name: 'Hex Grid',      tagline: 'Faceted hexagonal barrier',    priceAst: 80,  style: 'hex',   color: 0x00E5FF, accent: 0xA855F7 },
+        { id: 203, category: 3, name: 'Flame Aura',    tagline: 'Solar orange & gold plasma',   priceAst: 250, style: 'flame', color: 0xFF6B35, accent: 0xFFD166 },
+      ],
+    };
+
+    const COSMETIC_EQUIP_KEY = 'ast:cosmetics:equipped';
+    function loadEquipped() {
+      try {
+        const j = JSON.parse(localStorage.getItem(COSMETIC_EQUIP_KEY) || '{}');
+        return {
+          ship: Number(j.ship) || 0,
+          laser: Number(j.laser) || 0,
+          shield: Number(j.shield) || 0,
+        };
+      } catch (e) { return { ship: 0, laser: 0, shield: 0 }; }
+    }
+    let equippedCosmetics = loadEquipped();
+    function saveEquipped() {
+      try { localStorage.setItem(COSMETIC_EQUIP_KEY, JSON.stringify(equippedCosmetics)); } catch (e) {}
+    }
+    function activeShipSkin() {
+      return COSMETIC_CATALOG.ship.find(s => s.id === equippedCosmetics.ship) || COSMETIC_CATALOG.ship[0];
+    }
+    function activeLaserStyle() {
+      return COSMETIC_CATALOG.laser.find(s => s.id === equippedCosmetics.laser) || COSMETIC_CATALOG.laser[0];
+    }
+    function activeShieldLook() {
+      return COSMETIC_CATALOG.shield.find(s => s.id === equippedCosmetics.shield) || COSMETIC_CATALOG.shield[0];
+    }
+
     function drawShipGraphic(g, state) {
       if (!g) return;
       g.clear();
       const s = 1;
+      const sk = activeShipSkin();
       const damaged = state === 'damaged';
-      const primary = damaged ? 0x00C8E6 : 0x00E5FF;
-      const trim = damaged ? 0xFF6B35 : 0xE0FBFF;
+      const primary = sk.primary;
+      const trim = damaged ? 0xFF6B35 : sk.trim;
 
-      // Outer angular fighter silhouette (bold, high-contrast)
+      // Outer angular fighter silhouette (identical geometry & hitbox across all skins)
       g.fillStyle(primary, 1);
-      g.lineStyle(2.5, trim, 0.95);
+      g.lineStyle(2.5, trim, 0.96);
       g.beginPath();
       g.moveTo(0, -32 * s);
       g.lineTo(10 * s, -8 * s);
@@ -690,19 +741,19 @@
       g.fillPath();
       g.strokePath();
 
-      // Inner dark navy wing panels (2 crisp accent lines max)
-      g.fillStyle(0x0A1636, 0.85);
+      // Inner dark wing panels
+      g.fillStyle(sk.panel, 0.88);
       g.fillTriangle(5 * s, -2 * s, 20 * s, 15 * s, 9 * s, 16 * s);
       g.fillTriangle(-5 * s, -2 * s, -20 * s, 15 * s, -9 * s, 16 * s);
 
-      // Cockpit canopy (bright white-cyan highlight)
+      // Cockpit canopy
       g.fillStyle(0xFFFFFF, 0.96);
       g.fillEllipse(0, -10 * s, 8 * s, 14 * s);
-      g.fillStyle(0x00E5FF, 0.45);
+      g.fillStyle(sk.glow, 0.48);
       g.fillEllipse(0, -8 * s, 4.5 * s, 8 * s);
 
-      // Twin warm-orange thruster nozzles (#ff6b35)
-      g.fillStyle(0xFF6B35, 0.95);
+      // Twin directional thruster nozzles
+      g.fillStyle(sk.thruster, 0.96);
       g.fillTriangle(-11 * s, 21 * s, -4 * s, 21 * s, -7.5 * s, 32 * s);
       g.fillTriangle(4 * s, 21 * s, 11 * s, 21 * s, 7.5 * s, 32 * s);
       g.fillStyle(0xFFFFFF, 0.9);
@@ -903,28 +954,56 @@
         if (ship) this._prevShipX = ship.x;
 
         if (this.thruster) {
-          const tg = this.thruster, k = baseScale;
+          const tg = this.thruster, k = baseScale, sk = activeShipSkin();
           tg.clear();
           if (ship && ship.visible !== false) {
             const flick = REDUCED_MOTION ? 1 : 0.8 + Math.random() * 0.4;
             const boost = Math.abs(dx) > 1.2 ? 1.32 : 1.05;
             const lean = Phaser.Math.Clamp(-dx * 0.8, -6 * k, 6 * k);
-            tg.fillStyle(0xFF6B35, 0.24); tg.fillEllipse(ship.x + lean, ship.y + 33 * k, 22 * k, 28 * k * flick * boost);
-            tg.fillStyle(0x00E5FF, 0.24); tg.fillEllipse(ship.x + lean * 0.5, ship.y + 28 * k, 12 * k, 16 * k * flick * boost);
+            tg.fillStyle(sk.thruster, 0.25); tg.fillEllipse(ship.x + lean, ship.y + 33 * k, 22 * k, 28 * k * flick * boost);
+            tg.fillStyle(sk.glow, 0.24);     tg.fillEllipse(ship.x + lean * 0.5, ship.y + 28 * k, 12 * k, 16 * k * flick * boost);
             if (!REDUCED_MOTION && Math.abs(dx) > 1.6 && Math.random() < 0.45) {
-              fxBurst(this, ship.x + lean, ship.y + 30 * k, [0xFF6B35, 0x00E5FF], 1, 55);
+              fxBurst(this, ship.x + lean, ship.y + 30 * k, [sk.thruster, sk.glow], 1, 55);
             }
           }
         }
         if (this.shieldRing) {
-          const sg = this.shieldRing, k = baseScale;
+          const sg = this.shieldRing, k = baseScale, sh = activeShieldLook();
           sg.clear();
           if (ship && ship.visible !== false && shields > 0) {
-            const pulse = REDUCED_MOTION ? 1 : 0.88 + 0.12 * Math.sin(this.time.now * 0.008);
-            const col = shields === 1 ? 0xFF6B35 : 0x00E5FF;
-            const alpha = shields === 1 ? 0.42 * pulse : 0.22 * pulse;
-            sg.lineStyle(2 * k, col, alpha);
-            sg.strokeCircle(ship.x, ship.y - 2 * k, 34 * k);
+            const t = this.time.now;
+            const pulse = REDUCED_MOTION ? 1 : 0.88 + 0.12 * Math.sin(t * 0.008);
+            const warn = shields === 1;
+            const col = warn ? 0xFF6B35 : sh.color;
+            const acc = warn ? 0xFFD166 : sh.accent;
+            const alpha = warn ? 0.46 * pulse : 0.28 * pulse;
+            const cx = ship.x, cy = ship.y - 2 * k, rad = 34 * k;
+            if (sh.style === 'pulse') {
+              sg.lineStyle(2 * k, col, alpha); sg.strokeCircle(cx, cy, rad);
+              const r2 = REDUCED_MOTION ? rad * 1.12 : rad * (0.94 + 0.18 * ((t * 0.0012) % 1));
+              sg.lineStyle(1.4 * k, acc, alpha * 0.7); sg.strokeCircle(cx, cy, r2);
+            } else if (sh.style === 'hex') {
+              const drawHex = (r, lw, c, a, rot) => {
+                sg.lineStyle(lw, c, a);
+                sg.beginPath();
+                for (let i = 0; i < 6; i++) {
+                  const ang = rot + (Math.PI / 3) * i;
+                  const px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r;
+                  if (i === 0) sg.moveTo(px, py); else sg.lineTo(px, py);
+                }
+                sg.closePath(); sg.strokePath();
+              };
+              const rot = REDUCED_MOTION ? 0 : (t * 0.0005);
+              drawHex(rad * 1.06, 2.2 * k, col, alpha * 1.15, rot);
+              drawHex(rad * 0.86, 1.2 * k, acc, alpha * 0.65, -rot);
+            } else if (sh.style === 'flame') {
+              const flick = REDUCED_MOTION ? 1 : 0.92 + Math.random() * 0.16;
+              sg.lineStyle(2.6 * k, col, alpha * 1.2); sg.strokeCircle(cx, cy, rad * flick);
+              sg.lineStyle(1.4 * k, acc, alpha * 0.9); sg.strokeCircle(cx, cy, rad * 0.9 * flick);
+            } else {
+              sg.lineStyle(2 * k, col, alpha);
+              sg.strokeCircle(cx, cy, rad);
+            }
           }
         }
         fxStep(this, dt);
@@ -975,16 +1054,28 @@
         // object's top-left so the laser's CENTER is exactly ship.x.
         const hw = LASER_HALF_W * k;
         const laser = this.add.graphics({ x: ship.x - hw, y: ship.y - 34 * k });
-        // Short warm orange/pink plasma trail
-        laser.fillStyle(0xFF4D94, 0.55);
-        laser.fillRect(hw - 1.6 * k, 18 * k, 3.2 * k, 12 * k);
-        laser.fillStyle(0xFF6B35, 0.85);
-        laser.fillRect(hw - 1.2 * k, 13 * k, 2.4 * k, 13 * k);
-        // Bright cyan outer bolt + crisp white core
-        laser.fillStyle(0x00E5FF, 0.95);
-        laser.fillRect(0, 0, hw * 2, 20 * k);
-        laser.fillStyle(0xFFFFFF, 1);
-        laser.fillRect(hw - 1.0 * k, 1 * k, 2.0 * k, 16 * k);
+        const ls = activeLaserStyle();
+        if (ls.style === 'twin') {
+          // Dual parallel crimson bolts inside the exact same hw*2 hitbox
+          laser.fillStyle(ls.trail, 0.7);
+          laser.fillRect(-1.0 * k, 16 * k, 2.0 * k, 10 * k);
+          laser.fillRect(hw * 2 - 1.0 * k, 16 * k, 2.0 * k, 10 * k);
+          laser.fillStyle(ls.outer, 0.98);
+          laser.fillRect(-1.2 * k, 0, 2.6 * k, 20 * k);
+          laser.fillRect(hw * 2 - 1.4 * k, 0, 2.6 * k, 20 * k);
+          laser.fillStyle(ls.core, 1);
+          laser.fillRect(-0.5 * k, 1 * k, 1.1 * k, 15 * k);
+          laser.fillRect(hw * 2 - 0.6 * k, 1 * k, 1.1 * k, 15 * k);
+        } else {
+          laser.fillStyle(ls.trail2, 0.55);
+          laser.fillRect(hw - 1.6 * k, 18 * k, 3.2 * k, 12 * k);
+          laser.fillStyle(ls.trail, 0.85);
+          laser.fillRect(hw - 1.2 * k, 13 * k, 2.4 * k, 13 * k);
+          laser.fillStyle(ls.outer, 0.96);
+          laser.fillRect(0, 0, hw * 2, 20 * k);
+          laser.fillStyle(ls.core, 1);
+          laser.fillRect(hw - 1.0 * k, 1 * k, 2.0 * k, 16 * k);
+        }
         laser.setDepth(7);
         this.physics.add.existing(laser);
         lazerGroup.add(laser);
@@ -2145,6 +2236,151 @@ startButton.addEventListener("click", async () => {
         buyButtons.forEach(b => { if (b) b.disabled = false; });
       }
     }
+
+    // === Cosmetic Hangar on-chain shop helper (CosmeticShop.sol, gated on /api/cosmetics-config) ===
+    const COSMETIC_SHOP_ABI = [
+      'function buy(uint256 itemId) external',
+      'function owned(address player, uint256 itemId) view returns (bool)',
+      'function ownedItems(address player) view returns (uint256[])',
+      'function itemInfo(uint256 itemId) view returns (uint8 category, uint256 price, bool active)',
+      'function burnBps() view returns (uint16)',
+    ];
+    let cosmeticShopAddress = null;
+    let cosmeticShopLoaded = false;
+    let ownedCosmeticIds = new Set([0]);
+    let cachedAstBalance = null;
+    let cosmeticBuyBusy = false;
+
+    async function loadCosmeticShopConfig() {
+      if (cosmeticShopLoaded) return cosmeticShopAddress;
+      cosmeticShopLoaded = true;
+      try {
+        const r = await fetch('/api/cosmetics-config', { credentials: 'same-origin' });
+        if (r.ok) {
+          const j = await r.json();
+          if (typeof j.cosmeticShopAddress === 'string' && isAddr(j.cosmeticShopAddress)) {
+            cosmeticShopAddress = j.cosmeticShopAddress;
+          }
+        }
+      } catch (e) {}
+      return cosmeticShopAddress;
+    }
+
+    async function refreshHangarState() {
+      await loadCosmeticShopConfig();
+      if (!provider || !userAddress) {
+        ownedCosmeticIds = new Set([0]);
+        cachedAstBalance = null;
+        return getHangarState();
+      }
+      try {
+        const tok = new ethers.Contract(tokenAddress, tokenAbi, provider);
+        cachedAstBalance = BigInt(await tok.balanceOf(userAddress));
+      } catch (e) {}
+      if (cosmeticShopAddress) {
+        try {
+          const shop = new ethers.Contract(cosmeticShopAddress, COSMETIC_SHOP_ABI, provider);
+          const ids = await shop.ownedItems(userAddress);
+          ownedCosmeticIds = new Set([0, ...ids.map((x) => Number(x))]);
+          // Validate equipped items against on-chain ownership
+          let changed = false;
+          for (const cat of ['ship', 'laser', 'shield']) {
+            if (equippedCosmetics[cat] !== 0 && !ownedCosmeticIds.has(equippedCosmetics[cat])) {
+              equippedCosmetics[cat] = 0;
+              changed = true;
+            }
+          }
+          if (changed) { saveEquipped(); if (ship) drawShipGraphic(ship, ship._shipState || 'normal'); }
+        } catch (e) { console.warn('[hangar] ownedItems read failed', e?.message || e); }
+      }
+      return getHangarState();
+    }
+
+    function getHangarState() {
+      return {
+        shopAddress: cosmeticShopAddress,
+        connected: !!userAddress,
+        userAddress: userAddress || null,
+        astBalanceWei: cachedAstBalance,
+        astBalanceFmt: cachedAstBalance === null ? null : Number(ethers.formatEther(cachedAstBalance)).toLocaleString(undefined, { maximumFractionDigits: 2 }),
+        ownedIds: [...ownedCosmeticIds],
+        equipped: { ...equippedCosmetics },
+        busy: cosmeticBuyBusy,
+      };
+    }
+
+    function equipCosmetic(catKey, itemId) {
+      const id = Number(itemId) || 0;
+      if (!COSMETIC_CATALOG[catKey]) return false;
+      if (id !== 0 && (!cosmeticShopAddress || !ownedCosmeticIds.has(id))) return false;
+      equippedCosmetics[catKey] = id;
+      saveEquipped();
+      if (catKey === 'ship' && ship) drawShipGraphic(ship, ship._shipState || 'normal');
+      window.AstAudio?.chime();
+      return true;
+    }
+
+    async function buyCosmetic(catKey, itemId) {
+      await loadCosmeticShopConfig();
+      if (!cosmeticShopAddress) throw new Error('Cosmetic shop is not live yet.');
+      if (!signer || !userAddress) throw new Error('Connect your wallet first.');
+      if (cosmeticBuyBusy) throw new Error('A purchase is already in progress.');
+      const entry = (COSMETIC_CATALOG[catKey] || []).find((x) => x.id === Number(itemId));
+      if (!entry || entry.id === 0) throw new Error('Invalid cosmetic item.');
+
+      cosmeticBuyBusy = true;
+      try {
+        const shopRead = new ethers.Contract(cosmeticShopAddress, COSMETIC_SHOP_ABI, provider);
+        const [cat, priceWei, active] = await shopRead.itemInfo(entry.id);
+        if (!active || priceWei === 0n || Number(cat) === 0) throw new Error('This item is currently unavailable.');
+        if (await shopRead.owned(userAddress, entry.id)) {
+          ownedCosmeticIds.add(entry.id);
+          equipCosmetic(catKey, entry.id);
+          return { status: 'already_owned' };
+        }
+        const astRead = new ethers.Contract(tokenAddress, [
+          'function balanceOf(address) view returns (uint256)',
+          'function allowance(address,address) view returns (uint256)',
+          'function approve(address,uint256) returns (bool)',
+        ], provider);
+        const bal = BigInt(await astRead.balanceOf(userAddress));
+        if (bal < BigInt(priceWei)) {
+          throw new Error('Not enough AST. Need ' + ethers.formatEther(priceWei) + ' AST, you have ' + Number(ethers.formatEther(bal)).toFixed(2) + ' AST.');
+        }
+        const allow = BigInt(await astRead.allowance(userAddress, cosmeticShopAddress));
+        const needApprove = allow < BigInt(priceWei);
+        const astIface = new ethers.Interface(['function approve(address spender, uint256 value) returns (bool)']);
+        const shopIface = new ethers.Interface(COSMETIC_SHOP_ABI);
+        const calls = [];
+        if (needApprove) {
+          calls.push({
+            to: tokenAddress,
+            data: astIface.encodeFunctionData('approve', [cosmeticShopAddress, priceWei]),
+            check: async () => BigInt(await astRead.allowance(userAddress, cosmeticShopAddress)) >= BigInt(priceWei),
+          });
+        }
+        calls.push({
+          to: cosmeticShopAddress,
+          data: shopIface.encodeFunctionData('buy', [entry.id]),
+        });
+        await sendAndConfirm(calls, async () => Boolean(await shopRead.owned(userAddress, entry.id)), 'Buy ' + entry.name);
+        ownedCosmeticIds.add(entry.id);
+        equipCosmetic(catKey, entry.id);
+        await Promise.all([refreshHangarState(), getTokenBalance().catch(() => {})]);
+        return { status: 'confirmed' };
+      } finally {
+        cosmeticBuyBusy = false;
+      }
+    }
+
+    window.__astHangar = {
+      catalog: COSMETIC_CATALOG,
+      loadConfig: loadCosmeticShopConfig,
+      refresh: refreshHangarState,
+      getState: getHangarState,
+      equip: equipCosmetic,
+      buy: buyCosmetic,
+    };
 
     // v4.64: returns { status: 'confirmed'|'failed'|'skipped', txHash, astMinted, error }.
     // The old version showed "Score saved locally" on failure, but nothing was ever saved locally.

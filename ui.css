@@ -422,3 +422,187 @@ body.game-mode #tutorial-overlay { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   #hud .hud-shields.hit .hud-value { transform: none; transition: none; }
 }
+
+
+/* ---------- Ship Hangar launch buttons & modal ---------- */
+.hangar-launch-row {
+  text-align: center;
+  margin: 6px 0 4px;
+}
+body.game-mode .hangar-launch-row { display: none !important; }
+
+#hangar-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: var(--touch); padding: 8px 18px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.14), rgba(168, 85, 247, 0.18));
+  color: var(--c-text);
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  box-shadow: none !important;
+  font-size: var(--t-sm); font-weight: 700;
+}
+#hangar-btn:hover { border-color: var(--c-green); background: rgba(0, 229, 255, 0.22); }
+#hangar-btn .hangar-sub {
+  font-size: 11px; font-weight: 600; color: var(--c-green);
+  padding-left: 6px; border-left: 1px solid rgba(0, 229, 255, 0.3);
+}
+
+#results-hangar {
+  width: 100%; max-width: 240px; min-height: var(--touch);
+  padding: 10px 18px; border-radius: var(--r-md);
+  background: linear-gradient(135deg, rgba(0, 229, 255, 0.16), rgba(168, 85, 247, 0.18));
+  color: var(--c-green);
+  border: 1px solid rgba(0, 229, 255, 0.5);
+  box-shadow: none !important;
+  font-size: var(--t-sm); font-weight: 700;
+}
+#results-hangar:hover { background: rgba(0, 229, 255, 0.26); }
+
+#hangar-modal {
+  position: fixed; inset: 0; z-index: 3200;
+  background: rgba(5, 8, 26, 0.82);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  padding: max(12px, env(safe-area-inset-top, 12px)) 12px max(12px, env(safe-area-inset-bottom, 12px));
+}
+#hangar-modal[hidden] { display: none !important; }
+
+.hangar-sheet {
+  width: min(740px, 100%);
+  max-height: min(88vh, 820px);
+  display: flex; flex-direction: column;
+  background: linear-gradient(165deg, #0c1234 0%, #170c38 100%);
+  border: 1.5px solid rgba(0, 229, 255, 0.45);
+  border-radius: var(--r-lg);
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72);
+  overflow: hidden;
+  color: var(--c-text);
+  text-align: left;
+}
+.hangar-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--c-line);
+  background: rgba(10, 14, 39, 0.75);
+}
+.hangar-head h2 {
+  margin: 0; font-size: var(--t-lg); font-weight: 800; color: #FFFFFF !important; text-shadow: none !important;
+}
+.hangar-head-right { display: flex; align-items: center; gap: 8px; }
+.hangar-bal {
+  padding: 6px 12px; border-radius: var(--r-pill);
+  background: rgba(0, 229, 255, 0.14); border: 1px solid rgba(0, 229, 255, 0.35);
+  color: var(--c-green); font-size: var(--t-xs); font-weight: 700; white-space: nowrap;
+}
+.hangar-close {
+  min-width: var(--touch); min-height: var(--touch); width: var(--touch); height: var(--touch);
+  padding: 0; border-radius: var(--r-md);
+  background: var(--c-surface-2); color: var(--c-text);
+  border: 1px solid var(--c-line); box-shadow: none !important;
+  font-size: 18px; font-weight: 700;
+}
+
+.hangar-tabs {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  padding: 12px 16px 8px;
+}
+.hangar-tab {
+  min-height: var(--touch); padding: 8px 10px;
+  border-radius: var(--r-md);
+  background: rgba(20, 26, 68, 0.75);
+  border: 1px solid var(--c-line);
+  color: var(--c-muted); box-shadow: none !important;
+  font-size: var(--t-sm); font-weight: 700;
+}
+.hangar-tab[aria-selected="true"] {
+  background: var(--c-green); color: var(--c-green-ink);
+  border-color: var(--c-green);
+}
+
+.hangar-banner {
+  margin: 0 16px 8px; padding: 9px 12px;
+  border-radius: var(--r-sm);
+  background: rgba(0, 229, 255, 0.09);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  color: var(--c-muted); font-size: var(--t-xs); line-height: 1.4;
+}
+.hangar-banner.ok { background: rgba(50, 255, 154, 0.12); border-color: rgba(50, 255, 154, 0.4); color: #D1FAE5; }
+.hangar-banner.err { background: rgba(255, 107, 107, 0.14); border-color: rgba(255, 107, 107, 0.45); color: #FFD2D2; }
+
+.hangar-body {
+  padding: 8px 16px 18px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.hangar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+@media (min-width: 640px) {
+  .hangar-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.skin-card {
+  display: flex; flex-direction: column;
+  background: rgba(14, 20, 56, 0.86);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-md);
+  padding: 10px;
+  transition: border-color 140ms var(--ease);
+}
+.skin-card.equipped {
+  border-color: var(--c-green);
+  box-shadow: 0 0 0 1px rgba(0, 229, 255, 0.35);
+}
+.skin-preview {
+  width: 100%; height: 124px; object-fit: contain;
+  border-radius: var(--r-sm);
+  background: linear-gradient(180deg, #0a0e27 0%, #1a0a3a 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: block; margin-bottom: 8px;
+}
+.skin-name {
+  font-size: var(--t-sm); font-weight: 800; color: #FFFFFF !important; text-shadow: none !important; margin: 0 0 2px;
+}
+.skin-tag {
+  font-size: 11px; color: var(--c-muted); margin: 0 0 8px; line-height: 1.3; flex: 1;
+}
+.skin-price {
+  font-size: var(--t-xs); font-weight: 700; color: var(--c-orange); margin-bottom: 8px;
+}
+.skin-price.free { color: var(--c-green); }
+
+.skin-act {
+  width: 100%; min-height: var(--touch);
+  padding: 8px 10px; border-radius: var(--r-sm);
+  font-size: var(--t-xs); font-weight: 800;
+  border: 1px solid transparent; box-shadow: none !important;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+}
+.skin-act.equipped {
+  background: rgba(0, 229, 255, 0.16); color: var(--c-green);
+  border-color: rgba(0, 229, 255, 0.5);
+}
+.skin-act.equip {
+  background: var(--c-green); color: var(--c-green-ink);
+}
+.skin-act.buy {
+  background: var(--c-orange); color: #160902;
+}
+.skin-act.signin {
+  background: var(--c-blue); color: #FFFFFF;
+}
+.skin-act.soon {
+  background: rgba(182, 194, 226, 0.1); color: var(--c-muted);
+  border-color: rgba(182, 194, 226, 0.25); cursor: not-allowed;
+}
+.hangar-spin {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid currentColor; border-top-color: transparent;
+  display: inline-block; animation: hspin 700ms linear infinite;
+}
+@keyframes hspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .hangar-spin { animation: none; }
+}
