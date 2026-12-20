@@ -1,4 +1,4 @@
-// Owner-only helper to add the 30 themed cosmetic items to CosmeticShop on Base Mainnet (8453).
+// Owner-only helper to add or update themed cosmetic items to CosmeticShop on Base Mainnet (8453).
 // Works with EIP-7702 delegated accounts / smart wallets (batched via wallet_sendCalls) and plain EOAs (sequential fallback).
 (() => {
   'use strict';
@@ -12,44 +12,71 @@
     'function setItem(uint256 itemId, uint8 category, uint256 price, bool active) external',
     'function itemInfo(uint256 itemId) view returns (uint8 category, uint256 price, bool active)',
   ];
-  const CAT_NAMES = { 1: 'Ship', 2: 'Laser', 3: 'Shield', 7: 'Sound', 8: 'Asteroid' };
+  const CAT_NAMES = { 1: 'Ship', 2: 'Laser', 3: 'Shield', 7: 'Laser Sound', 8: 'Asteroid', 9: 'Explosion Sound' };
 
   const NEW_ITEMS = [
     // Silly & Holiday Ships (cat 1)
-    { id: 6,   category: 1, name: 'Rubber Duck Fighter',    theme: 'Silly',   priceAst: 450  },
-    { id: 7,   category: 1, name: 'Disco Cruiser',          theme: 'Silly',   priceAst: 750  },
-    { id: 8,   category: 1, name: "Santa's Sleigh",         theme: 'Holiday', priceAst: 1200 },
-    { id: 9,   category: 1, name: 'Candy Cane Interceptor', theme: 'Holiday', priceAst: 1800 },
+    { id: 6,   category: 1, name: 'Rubber Duck Fighter',    theme: 'Silly',     priceAst: 450  },
+    { id: 7,   category: 1, name: 'Disco Cruiser',          theme: 'Silly',     priceAst: 750  },
+    { id: 8,   category: 1, name: "Santa's Sleigh",         theme: 'Holiday',   priceAst: 1200 },
+    { id: 9,   category: 1, name: 'Candy Cane Interceptor', theme: 'Holiday',   priceAst: 1800 },
     // Silly & Holiday Lasers (cat 2)
-    { id: 105, category: 2, name: 'Bubble Blaster',         theme: 'Silly',   priceAst: 400  },
-    { id: 106, category: 2, name: 'Rainbow Confetti',       theme: 'Silly',   priceAst: 700  },
-    { id: 107, category: 2, name: 'Candy Cane Beam',        theme: 'Holiday', priceAst: 900  },
-    { id: 108, category: 2, name: 'Snowflake Lance',        theme: 'Holiday', priceAst: 1500 },
+    { id: 105, category: 2, name: 'Bubble Blaster',         theme: 'Silly',     priceAst: 400  },
+    { id: 106, category: 2, name: 'Rainbow Confetti',       theme: 'Silly',     priceAst: 700  },
+    { id: 107, category: 2, name: 'Candy Cane Beam',        theme: 'Holiday',   priceAst: 900  },
+    { id: 108, category: 2, name: 'Snowflake Lance',        theme: 'Holiday',   priceAst: 1500 },
     // Silly & Holiday Shields (cat 3)
-    { id: 204, category: 3, name: 'Soap Bubble',            theme: 'Silly',   priceAst: 450  },
-    { id: 205, category: 3, name: 'Disco Strobe',           theme: 'Silly',   priceAst: 800  },
-    { id: 206, category: 3, name: 'Holly Wreath',           theme: 'Holiday', priceAst: 1100 },
-    { id: 207, category: 3, name: 'Snowglobe Aura',         theme: 'Holiday', priceAst: 1600 },
-    // Sound Packs (cat 7): 5 Serious, 5 Silly, 4 Holiday
-    { id: 301, category: 7, name: 'Pulse Blaster',          theme: 'Serious', priceAst: 15   },
-    { id: 302, category: 7, name: 'Railgun',                theme: 'Serious', priceAst: 50   },
-    { id: 303, category: 7, name: 'Plasma Cannon',          theme: 'Serious', priceAst: 120  },
-    { id: 304, category: 7, name: 'Starfighter',            theme: 'Serious', priceAst: 220  },
-    { id: 305, category: 7, name: 'Hyperion Heavy',         theme: 'Serious', priceAst: 350  },
-    { id: 306, category: 7, name: 'Rubber Duck',            theme: 'Silly',   priceAst: 400  },
-    { id: 307, category: 7, name: 'Cartoon Boing',          theme: 'Silly',   priceAst: 550  },
-    { id: 308, category: 7, name: 'Kazoo Choir',            theme: 'Silly',   priceAst: 700  },
-    { id: 309, category: 7, name: 'Cat Meow',               theme: 'Silly',   priceAst: 850  },
-    { id: 310, category: 7, name: 'Disco Funk',             theme: 'Silly',   priceAst: 1000 },
-    { id: 311, category: 7, name: 'Sleigh Bells',           theme: 'Holiday', priceAst: 750  },
-    { id: 312, category: 7, name: 'Snowball Pop',           theme: 'Holiday', priceAst: 1100 },
-    { id: 313, category: 7, name: 'Nutcracker',             theme: 'Holiday', priceAst: 1500 },
-    { id: 314, category: 7, name: 'Santa Ho-Ho-Ho',         theme: 'Holiday', priceAst: 2000 },
-    // Asteroid Skins (cat 8): 2 Silly, 2 Holiday
-    { id: 401, category: 8, name: 'Rubber Ducks',           theme: 'Silly',   priceAst: 500  },
-    { id: 402, category: 8, name: 'Disco Balls',            theme: 'Silly',   priceAst: 900  },
-    { id: 403, category: 8, name: 'Gingerbread Men',        theme: 'Holiday', priceAst: 1200 },
-    { id: 404, category: 8, name: 'Snowmen',                theme: 'Holiday', priceAst: 1800 },
+    { id: 204, category: 3, name: 'Soap Bubble',            theme: 'Silly',     priceAst: 450  },
+    { id: 205, category: 3, name: 'Disco Strobe',           theme: 'Silly',     priceAst: 800  },
+    { id: 206, category: 3, name: 'Holly Wreath',           theme: 'Holiday',   priceAst: 1100 },
+    { id: 207, category: 3, name: 'Snowglobe Aura',         theme: 'Holiday',   priceAst: 1600 },
+    // Laser Sounds (cat 7): recorded samples. 301-314 reused (same category & price on-chain), 315 new.
+    { id: 301, category: 7, name: 'Pulse Blaster',          theme: 'Realistic', priceAst: 15   },
+    { id: 302, category: 7, name: 'Retro Laser',            theme: 'Realistic', priceAst: 50   },
+    { id: 303, category: 7, name: 'Plasma Cannon',          theme: 'Realistic', priceAst: 120  },
+    { id: 304, category: 7, name: 'Starfighter',            theme: 'Realistic', priceAst: 220  },
+    { id: 305, category: 7, name: 'Hyperion Heavy',         theme: 'Realistic', priceAst: 350  },
+    { id: 306, category: 7, name: 'Rubber Duck',            theme: 'Silly',     priceAst: 400  },
+    { id: 307, category: 7, name: 'Cartoon Boing',          theme: 'Silly',     priceAst: 550  },
+    { id: 308, category: 7, name: 'Kazoo',                  theme: 'Silly',     priceAst: 700  },
+    { id: 309, category: 7, name: 'Cat Meow',               theme: 'Silly',     priceAst: 850  },
+    { id: 310, category: 7, name: 'Slide Whistle',          theme: 'Silly',     priceAst: 1000 },
+    { id: 311, category: 7, name: 'Sleigh Bells',           theme: 'Holiday',   priceAst: 750  },
+    { id: 312, category: 7, name: 'Snowball Throw',         theme: 'Holiday',   priceAst: 1100 },
+    { id: 313, category: 7, name: 'Jingle Bells',           theme: 'Holiday',   priceAst: 1500 },
+    { id: 314, category: 7, name: 'Santa Ho-Ho-Ho',         theme: 'Holiday',   priceAst: 2000 },
+    { id: 315, category: 7, name: 'Christmas Bells',        theme: 'Holiday',   priceAst: 1300 },
+    // Asteroid Explosion Sounds (new cat 9)
+    { id: 501, category: 9, name: 'Rock Blast',             theme: 'Realistic', priceAst: 25   },
+    { id: 502, category: 9, name: 'Pickaxe Crack',          theme: 'Realistic', priceAst: 60   },
+    { id: 503, category: 9, name: 'Meteor Impact',          theme: 'Realistic', priceAst: 140  },
+    { id: 504, category: 9, name: 'Deep Boom',              theme: 'Realistic', priceAst: 240  },
+    { id: 505, category: 9, name: 'Thunderous Blast',       theme: 'Realistic', priceAst: 350  },
+    { id: 506, category: 9, name: 'Duck Squeak Burst',      theme: 'Silly',     priceAst: 400  },
+    { id: 507, category: 9, name: 'Balloon Pop',            theme: 'Silly',     priceAst: 550  },
+    { id: 508, category: 9, name: 'Cartoon Splat',          theme: 'Silly',     priceAst: 700  },
+    { id: 509, category: 9, name: 'Whoopee Cushion',        theme: 'Silly',     priceAst: 850  },
+    { id: 510, category: 9, name: 'Dog Woof-Woof',          theme: 'Silly',     priceAst: 1000 },
+    { id: 511, category: 9, name: 'Sleigh Bell Burst',      theme: 'Holiday',   priceAst: 750  },
+    { id: 512, category: 9, name: 'Snow Crunch',            theme: 'Holiday',   priceAst: 1100 },
+    { id: 513, category: 9, name: 'Ice Shatter',            theme: 'Holiday',   priceAst: 1400 },
+    { id: 514, category: 9, name: 'Nutcracker Crunch',      theme: 'Holiday',   priceAst: 1700 },
+    { id: 515, category: 9, name: 'Santa Ho Ho Ho',         theme: 'Holiday',   priceAst: 2000 },
+    // Asteroid Skins (cat 8): 401-404 reused, 405-414 new
+    { id: 405, category: 8, name: 'Ice Comets',             theme: 'Realistic', priceAst: 50   },
+    { id: 406, category: 8, name: 'Molten Lava Rocks',      theme: 'Realistic', priceAst: 120  },
+    { id: 407, category: 8, name: 'Iron Meteors',           theme: 'Realistic', priceAst: 220  },
+    { id: 408, category: 8, name: 'Crystal Geodes',         theme: 'Realistic', priceAst: 350  },
+    { id: 401, category: 8, name: 'Rubber Ducks',           theme: 'Silly',     priceAst: 500  },
+    { id: 409, category: 8, name: 'Frosted Donuts',         theme: 'Silly',     priceAst: 650  },
+    { id: 410, category: 8, name: 'Smiley Faces',           theme: 'Silly',     priceAst: 800  },
+    { id: 402, category: 8, name: 'Disco Balls',            theme: 'Silly',     priceAst: 900  },
+    { id: 411, category: 8, name: 'Pizza Slices',           theme: 'Silly',     priceAst: 1000 },
+    { id: 412, category: 8, name: 'Christmas Ornaments',    theme: 'Holiday',   priceAst: 900  },
+    { id: 403, category: 8, name: 'Gingerbread Men',        theme: 'Holiday',   priceAst: 1200 },
+    { id: 413, category: 8, name: 'Wrapped Presents',       theme: 'Holiday',   priceAst: 1500 },
+    { id: 404, category: 8, name: 'Snowmen',                theme: 'Holiday',   priceAst: 1800 },
+    { id: 414, category: 8, name: 'Christmas Trees',        theme: 'Holiday',   priceAst: 2000 },
   ];
 
   const $ = (id) => document.getElementById(id);
@@ -93,8 +120,8 @@
 
   function updateButtons() {
     const pending = NEW_ITEMS.filter((it) => !liveMap.get(it.id));
-    const pendingVis = pending.filter((it) => it.category !== 7);
-    const pendingSnd = pending.filter((it) => it.category === 7);
+    const pendingVis = pending.filter((it) => it.category !== 7 && it.category !== 9);
+    const pendingSnd = pending.filter((it) => it.category === 7 || it.category === 9);
     // Signing needs the owner wallet AND a successful on-chain read, so we never re-send items blindly.
     const ok = isOwnerConnected() && !busy && stateLoaded;
 
@@ -103,7 +130,7 @@
       ? '2. Add All Pending Items'
       : pending.length
       ? '2. Add All ' + pending.length + ' Pending Items'
-      : 'All 30 Items Live On-Chain ✓';
+      : 'All ' + NEW_ITEMS.length + ' Items Live On-Chain ✓';
     $('add-visuals').disabled = !ok || pendingVis.length === 0;
     $('add-visuals').textContent = 'Visuals Only (' + pendingVis.length + ' pending)';
     $('add-sounds').disabled = !ok || pendingSnd.length === 0;
@@ -342,8 +369,8 @@
 
   $('connect').addEventListener('click', connect);
   $('add-all').addEventListener('click', () => runAdd(() => true));
-  $('add-visuals').addEventListener('click', () => runAdd((it) => it.category !== 7));
-  $('add-sounds').addEventListener('click', () => runAdd((it) => it.category === 7));
+  $('add-visuals').addEventListener('click', () => runAdd((it) => it.category !== 7 && it.category !== 9));
+  $('add-sounds').addEventListener('click', () => runAdd((it) => it.category === 7 || it.category === 9));
   $('refresh').addEventListener('click', refreshState);
 
   if (window.ethereum?.on) {

@@ -513,8 +513,49 @@
       ctx.restore();
     };
 
+    const drawSleigh = (sc) => {
+      ctx.save();
+      ctx.scale(sc, sc);
+      const gold = '#FACC15';
+      // thruster glow behind
+      const tg = ctx.createRadialGradient(0, 30, 2, 0, 30, 18);
+      tg.addColorStop(0, 'rgba(250,204,21,0.55)'); tg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(0, 30, 18, 0, Math.PI * 2); ctx.fill();
+      // runners with curled fronts
+      ctx.strokeStyle = gold; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      [-18, 18].forEach((rx) => {
+        ctx.beginPath(); ctx.moveTo(rx, 27); ctx.lineTo(rx, -20);
+        ctx.arc(rx < 0 ? rx + 5 : rx - 5, -20, 5, rx < 0 ? Math.PI : 0, rx < 0 ? Math.PI * 1.85 : -Math.PI * 0.85, rx < 0);
+        ctx.stroke();
+        ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(rx, -8); ctx.lineTo(rx < 0 ? rx + 5 : rx - 5, -8); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(rx, 16); ctx.lineTo(rx < 0 ? rx + 5 : rx - 5, 16); ctx.stroke();
+        ctx.lineWidth = 2.6;
+      });
+      // body
+      ctx.beginPath();
+      ctx.moveTo(-13, 24); ctx.lineTo(-13, -18); ctx.arc(0, -18, 13, Math.PI, Math.PI * 2, false);
+      ctx.lineTo(13, 24); ctx.arc(0, 24, 13, 0, Math.PI, false); ctx.closePath();
+      ctx.fillStyle = '#DC2626'; ctx.fill(); ctx.strokeStyle = gold; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.lineWidth = 2.4; ctx.beginPath(); ctx.arc(0, -27, 5, Math.PI * 0.15, Math.PI * 1.6, false); ctx.stroke();
+      ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(-11, -12); ctx.lineTo(11, -12); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-12, 21); ctx.lineTo(12, 21); ctx.stroke();
+      // gift sack
+      ctx.fillStyle = '#166534'; ctx.beginPath(); ctx.ellipse(0, 12, 8.5, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.ellipse(0, 7, 8.5, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(-4, 13, 2.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = gold; ctx.beginPath(); ctx.arc(3, 15, 2.4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#00E5FF'; ctx.beginPath(); ctx.arc(0, 10, 2, 0, Math.PI * 2); ctx.fill();
+      // seat + Santa hat from above
+      ctx.fillStyle = '#7F1D1D'; ctx.beginPath(); ctx.roundRect(-9, -9, 18, 11, 3); ctx.fill();
+      ctx.fillStyle = '#DC2626'; ctx.beginPath(); ctx.arc(0, -4, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(0, -4, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    };
+
     if (catKey === 'ship') {
-      drawFighter(item, 1.95);
+      if (item.motif === 'santa') drawSleigh(1.75); else drawFighter(item, 1.95);
     } else if (catKey === 'laser') {
       // Draw mini ship at bottom + styled laser bolt firing upward
       const baseShip = window.__astHangar?.catalog?.ship?.[0] || { primary: 0x00E5FF, trim: 0xE0FBFF, panel: 0x0A1636, thruster: 0xFF6B35, glow: 0x00E5FF };
@@ -606,7 +647,7 @@
         ctx.strokeStyle = acc; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.arc(0, -2, 52, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
-    } else if (catKey === 'sound') {
+    } else if (catKey === 'sound' || catKey === 'boom') {
       const col = hexCss(item.color || 0x00E5FF);
       // Equalizer waveform bars
       const heights = [26, 48, 66, 40, 74, 52, 30];
@@ -664,6 +705,57 @@
         ctx.fillStyle = '#1E293B'; ctx.fillRect(-15, -34, 30, 5); ctx.fillRect(-10, -47, 20, 14);
         ctx.fillStyle = '#FF6B35'; ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(14, -11); ctx.lineTo(0, -9); ctx.closePath(); ctx.fill();
         ctx.fillStyle = '#0F172A'; ctx.beginPath(); ctx.arc(-5, -18, 2.5, 0, Math.PI * 2); ctx.arc(5, -18, 2.5, 0, Math.PI * 2); ctx.fill();
+      } else if (['ice','lava','iron','geode','donut','smiley','pizza','ornament','present','tree'].includes(item.style)) {
+        const rp = () => { const pts = [[-10,-42],[18,-38],[40,-16],[44,12],[22,38],[-8,42],[-36,24],[-42,-8],[-28,-32]]; ctx.beginPath(); pts.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.closePath(); };
+        const st = item.style;
+        if (st === 'ice') {
+          rp(); const g = ctx.createLinearGradient(-40,-40,40,40); g.addColorStop(0,'#F0F9FF'); g.addColorStop(0.55,'#BAE6FD'); g.addColorStop(1,'#38BDF8');
+          ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#E0F2FE'; ctx.lineWidth = 3.5; ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-22,-10); ctx.lineTo(-4,2); ctx.lineTo(6,-8); ctx.lineTo(24,10); ctx.stroke();
+        } else if (st === 'lava') {
+          rp(); ctx.fillStyle = '#2A1510'; ctx.fill(); ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 3.5; ctx.stroke();
+          ctx.save(); rp(); ctx.clip(); ctx.strokeStyle = '#FF6B35'; ctx.lineWidth = 4; ctx.shadowColor = '#FF6B35'; ctx.shadowBlur = 12;
+          ctx.beginPath(); ctx.moveTo(-30,-18); ctx.lineTo(-10,-4); ctx.lineTo(-16,16); ctx.lineTo(4,30); ctx.moveTo(-10,-4); ctx.lineTo(12,-14); ctx.lineTo(30,-2); ctx.moveTo(12,-14); ctx.lineTo(18,-32); ctx.stroke(); ctx.restore();
+        } else if (st === 'iron') {
+          rp(); const g = ctx.createLinearGradient(-40,-40,40,40); g.addColorStop(0,'#E2E8F0'); g.addColorStop(0.5,'#94A3B8'); g.addColorStop(1,'#475569');
+          ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 3.5; ctx.stroke();
+          [[-16,-14,8],[12,-18,6],[18,10,9],[-10,18,7]].forEach(([px,py,pr],i) => { ctx.fillStyle = i % 2 ? '#64748B' : '#6B4A3A'; ctx.beginPath(); ctx.ellipse(px,py,pr,pr*0.75,0.3*i,0,Math.PI*2); ctx.fill(); });
+        } else if (st === 'geode') {
+          rp(); ctx.fillStyle = '#4a3c31'; ctx.fill(); ctx.strokeStyle = '#8a7560'; ctx.lineWidth = 3.5; ctx.stroke();
+          ctx.beginPath(); [[0,-24],[16,-12],[20,8],[6,22],[-14,18],[-22,-2],[-12,-18]].forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.closePath(); ctx.fillStyle = '#1E1B4B'; ctx.fill();
+          const shards = [['#00E5FF',[-10,-14],[0,-22],[2,-4]],['#A5F3FC',[-18,-2],[-8,-8],[-4,12]],['#A855F7',[-2,-2],[12,-12],[14,8]],['#67E8F9',[0,4],[14,10],[4,20]]];
+          shards.forEach(([c,a,b,d]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(a[0],a[1]); ctx.lineTo(b[0],b[1]); ctx.lineTo(d[0],d[1]); ctx.closePath(); ctx.fill(); });
+        } else if (st === 'donut') {
+          ctx.fillStyle = '#D9A066'; ctx.beginPath(); ctx.arc(0,0,42,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#F9A8D4'; ctx.beginPath(); ctx.arc(0,-2,40,0,Math.PI*2); ctx.arc(0,-2,13,0,Math.PI*2,true); ctx.fill('evenodd');
+          const spr = ['#00E5FF','#FACC15','#FFFFFF','#32FF9A','#A855F7'];
+          for (let i = 0; i < 14; i++) { const a = (i/14)*Math.PI*2, rr = 26 + (i%2)*5; ctx.save(); ctx.translate(Math.cos(a)*rr, -2+Math.sin(a)*rr); ctx.rotate(a+0.8); ctx.fillStyle = spr[i%spr.length]; ctx.fillRect(-4.5,-1.6,9,3.2); ctx.restore(); }
+        } else if (st === 'smiley') {
+          ctx.fillStyle = '#FACC15'; ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0,0,41,0,Math.PI*2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#0A0E27'; ctx.beginPath(); ctx.arc(-13,-10,5,0,Math.PI*2); ctx.arc(13,-10,5,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle = '#0A0E27'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(0,4,22,0.2*Math.PI,0.8*Math.PI); ctx.stroke();
+        } else if (st === 'pizza') {
+          ctx.fillStyle = '#FACC15'; ctx.strokeStyle = '#D97706'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0,40); ctx.lineTo(-34,-26); ctx.quadraticCurveTo(0,-42,34,-26); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#D97706'; ctx.beginPath(); ctx.moveTo(-34,-26); ctx.quadraticCurveTo(0,-42,34,-26); ctx.quadraticCurveTo(0,-32,-34,-26); ctx.fill();
+          ctx.fillStyle = '#DC2626'; [[-10,-14,7],[12,-10,6.5],[0,12,7.5]].forEach(([px,py,pr]) => { ctx.beginPath(); ctx.arc(px,py,pr,0,Math.PI*2); ctx.fill(); });
+        } else if (st === 'ornament') {
+          ctx.fillStyle = '#FACC15'; ctx.fillRect(-8,-50,16,12);
+          const g = ctx.createRadialGradient(-12,-12,4,0,0,42); g.addColorStop(0,'#FCA5A5'); g.addColorStop(1,'#DC2626');
+          ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0,0,40,0,Math.PI*2); ctx.fill();
+          ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-38,4); ctx.quadraticCurveTo(-10,16,38,-2); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(-15,-18,9,5,-0.7,0,Math.PI*2); ctx.fill();
+        } else if (st === 'present') {
+          ctx.fillStyle = '#DC2626'; ctx.beginPath(); ctx.roundRect(-38,-30,76,68,6); ctx.fill();
+          ctx.fillStyle = '#FACC15'; ctx.fillRect(-6,-30,12,68); ctx.fillRect(-38,-4,76,12);
+          ctx.beginPath(); ctx.ellipse(-13,-38,13,8,-0.4,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.ellipse(13,-38,13,8,0.4,0,Math.PI*2); ctx.fill();
+        } else if (st === 'tree') {
+          ctx.fillStyle = '#7C4A21'; ctx.fillRect(-6,30,12,14);
+          ctx.fillStyle = '#15803D'; ctx.strokeStyle = '#86EFAC'; ctx.lineWidth = 2.5;
+          [[-30,32,30,6],[-25,10,25,-16],[-18,-12,18,-36]].forEach(([lx,by,rx,ty]) => { ctx.beginPath(); ctx.moveTo(0,ty); ctx.lineTo(rx,by); ctx.lineTo(lx,by); ctx.closePath(); ctx.fill(); ctx.stroke(); });
+          ctx.fillStyle = '#F0F9FF'; ctx.fillRect(-22,4,44,4);
+          ctx.fillStyle = '#EF4444'; ctx.beginPath(); ctx.arc(-12,22,4,0,Math.PI*2); ctx.fill(); ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(10,20,4,0,Math.PI*2); ctx.fill();
+          ctx.fillStyle = '#FACC15'; ctx.beginPath(); ctx.arc(0,-44,6,0,Math.PI*2); ctx.fill();
+        }
       } else {
         const pts = [[-10,-42],[18,-38],[40,-16],[44,12],[22,38],[-8,42],[-36,24],[-42,-8],[-28,-32]];
         ctx.beginPath(); pts.forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y)); ctx.closePath();
@@ -715,7 +807,8 @@
           tabLabel('ship', 'Ships') +
           tabLabel('laser', 'Lasers') +
           tabLabel('shield', 'Shields') +
-          tabLabel('sound', 'Sounds') +
+          tabLabel('sound', 'Laser Sounds') +
+          tabLabel('boom', 'Explosions') +
           tabLabel('asteroid', 'Asteroids') +
         '</div>' +
         '<div class="hangar-banner ' + (selNeeds ? 'err' : bannerKind) + '" role="status" aria-live="polite">' + bannerText + '</div>' +
@@ -734,7 +827,7 @@
 
     const grid = $('hangar-grid');
     cat.forEach((item) => {
-      const isEq = st.equipped[hangarTab] === item.id;
+      const isEq = (st.equipped[hangarTab] || 0) === item.id;
       const isOwned = item.id === 0 || (live && ownedSet.has(item.id));
       const isBuying = hangarBuyingId === item.id;
 
@@ -840,13 +933,17 @@
         });
       }
 
-      if (hangarTab === 'sound') {
+      if (hangarTab === 'sound' || hangarTab === 'boom') {
         const pv = document.createElement('button');
         pv.type = 'button';
         pv.className = 'skin-preview-snd';
         pv.textContent = '▶ Preview';
-        pv.setAttribute('aria-label', 'Preview ' + item.name + ' sound pack');
-        pv.addEventListener('click', () => { window.AstAudio?.previewPack?.(item.id); });
+        pv.setAttribute('aria-label', 'Preview ' + item.name + (hangarTab === 'boom' ? ' explosion sound' : ' laser sound'));
+        const pvTab = hangarTab;
+        pv.addEventListener('click', () => {
+          if (pvTab === 'boom') window.AstAudio?.previewBoom?.(item.id);
+          else window.AstAudio?.previewPack?.(item.id);
+        });
         card.append(cv, nm, tg, pv, pr, needs, btn);
       } else {
         card.append(cv, nm, tg, pr, needs, btn);

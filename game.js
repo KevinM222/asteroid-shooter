@@ -761,7 +761,157 @@
         ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(14, -11); ctx.lineTo(0, -9); ctx.closePath(); ctx.fill();
         // Coal buttons
         ctx.fillStyle = '#0F172A';
-        ctx.beginPath(); ctx.arc(0, 12, 2.8, 0, Math.PI * 2); ctx.arc(0, 22, 2.8, 0, Math.PI * 2); ctx.fill();
+      }));
+      // Helper: rocky polygon outline shared by the realistic skins (same footprint as Default Rocky)
+      const rockPath = (ctx, idx, scale = 1) => {
+        const variants = [
+          [[-10,-42],[18,-38],[40,-16],[44,12],[22,38],[-8,42],[-36,24],[-42,-8],[-28,-32]],
+          [[-16,-40],[22,-42],[42,-20],[38,18],[14,42],[-18,40],[-40,18],[-44,-12],[-30,-34]],
+          [[-6,-44],[26,-34],[44,-6],[40,22],[10,42],[-22,38],[-42,10],[-38,-22],[-22,-40]],
+          [[-20,-38],[14,-44],[40,-24],[44,6],[26,36],[-6,44],[-34,28],[-44,-4],[-34,-28]],
+        ];
+        const pts = variants[idx % 4];
+        ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * scale, y * scale) : ctx.moveTo(x * scale, y * scale))); ctx.closePath();
+      };
+      // Ice Comets (405)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-ice-' + idx, (ctx) => {
+        rockPath(ctx, idx);
+        const g = ctx.createLinearGradient(-40, -40, 40, 40);
+        g.addColorStop(0, '#F0F9FF'); g.addColorStop(0.55, '#BAE6FD'); g.addColorStop(1, '#38BDF8');
+        ctx.fillStyle = g; ctx.fill();
+        ctx.save(); rockPath(ctx, idx); ctx.clip();
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(-22, -10 + idx * 3); ctx.lineTo(-4, 2); ctx.lineTo(6, -8); ctx.lineTo(24, 10); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-6, 2); ctx.lineTo(-14, 22); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.beginPath(); ctx.ellipse(-14, -22, 12, 5, -0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        rockPath(ctx, idx); ctx.strokeStyle = '#E0F2FE'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.fillStyle = '#00E5FF'; ctx.shadowColor = '#00E5FF'; ctx.shadowBlur = 10;
+        ctx.beginPath(); ctx.arc(8, 6, 4, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+      }));
+      // Molten Lava Rocks (406)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-lava-' + idx, (ctx) => {
+        rockPath(ctx, idx);
+        ctx.fillStyle = '#2A1510'; ctx.fill();
+        ctx.save(); rockPath(ctx, idx); ctx.clip();
+        ctx.strokeStyle = '#FF6B35'; ctx.lineWidth = 4; ctx.shadowColor = '#FF6B35'; ctx.shadowBlur = 12; ctx.lineJoin = 'round';
+        ctx.beginPath(); ctx.moveTo(-30, -18 + idx * 2); ctx.lineTo(-10, -4); ctx.lineTo(-16, 16); ctx.lineTo(4, 30); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(12, -14); ctx.lineTo(30, -2); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(12, -14); ctx.lineTo(18, -32); ctx.stroke();
+        ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(-28, -18 + idx * 2); ctx.lineTo(-10, -4); ctx.lineTo(12, -14); ctx.stroke();
+        ctx.restore();
+        rockPath(ctx, idx); ctx.strokeStyle = '#7C2D12'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+      }));
+      // Iron Meteors (407)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-iron-' + idx, (ctx) => {
+        rockPath(ctx, idx);
+        const g = ctx.createLinearGradient(-40, -40, 40, 40);
+        g.addColorStop(0, '#E2E8F0'); g.addColorStop(0.5, '#94A3B8'); g.addColorStop(1, '#475569');
+        ctx.fillStyle = g; ctx.fill();
+        ctx.save(); rockPath(ctx, idx); ctx.clip();
+        const pits = [[-16,-14,8],[12,-18,6],[18,10,9],[-10,18,7],[-24,6,5],[2,0,5]];
+        pits.forEach(([px, py, pr], i) => {
+          ctx.fillStyle = i % 2 ? '#64748B' : '#6B4A3A';
+          ctx.beginPath(); ctx.ellipse(px + idx, py, pr, pr * 0.75, 0.3 * i, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+        });
+        ctx.restore();
+        rockPath(ctx, idx); ctx.strokeStyle = '#CBD5E1'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+      }));
+      // Crystal Geodes (408)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-geode-' + idx, (ctx) => {
+        rockPath(ctx, idx);
+        ctx.fillStyle = '#4a3c31'; ctx.fill();
+        rockPath(ctx, idx); ctx.strokeStyle = '#8a7560'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.save(); ctx.rotate((idx - 1.5) * 0.2);
+        ctx.beginPath();
+        [[0,-24],[16,-12],[20,8],[6,22],[-14,18],[-22,-2],[-12,-18]].forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.closePath(); ctx.fillStyle = '#1E1B4B'; ctx.fill();
+        const shards = [['#00E5FF',[-10,-14],[0,-22],[2,-4]], ['#A5F3FC',[-18,-2],[-8,-8],[-4,12]], ['#A855F7',[-2,-2],[12,-12],[14,8]], ['#67E8F9',[0,4],[14,10],[4,20]], ['#E0FBFF',[-12,4],[-2,8],[-6,17]]];
+        ctx.shadowColor = '#00E5FF'; ctx.shadowBlur = 8;
+        shards.forEach(([c, a, b, d]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.lineTo(d[0], d[1]); ctx.closePath(); ctx.fill(); });
+        ctx.restore();
+      }));
+      // Frosted Donuts (409)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-donut-' + idx, (ctx) => {
+        ctx.fillStyle = '#D9A066'; ctx.beginPath(); ctx.arc(0, 0, 42, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = idx % 2 ? '#F9A8D4' : '#FBCFE8';
+        ctx.beginPath(); ctx.arc(0, -2, 40, 0, Math.PI * 2);
+        ctx.arc(0, -2, 13, 0, Math.PI * 2, true); ctx.fill('evenodd');
+        ctx.strokeStyle = '#F472B6'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -2, 40, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = '#D9A066'; ctx.beginPath(); ctx.arc(0, -2, 13, 0, Math.PI * 2); ctx.stroke();
+        const spr = ['#00E5FF', '#FACC15', '#FFFFFF', '#32FF9A', '#A855F7'];
+        for (let i = 0; i < 14; i++) {
+          const a = (i / 14) * Math.PI * 2 + idx * 0.3, rr = 26 + (i % 2) * 5;
+          ctx.save(); ctx.translate(Math.cos(a) * rr, -2 + Math.sin(a) * rr); ctx.rotate(a + 0.8);
+          ctx.fillStyle = spr[i % spr.length]; ctx.fillRect(-4.5, -1.6, 9, 3.2); ctx.restore();
+        }
+      }));
+      // Smiley Faces (410)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-smiley-' + idx, (ctx) => {
+        ctx.fillStyle = '#FACC15'; ctx.strokeStyle = '#CA8A04'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, 0, 41, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0A0E27';
+        if (idx === 1) { // winking
+          ctx.beginPath(); ctx.arc(-13, -10, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = '#0A0E27'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(7, -10); ctx.lineTo(19, -10); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(-13, -10, 5, 0, Math.PI * 2); ctx.arc(13, -10, 5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.strokeStyle = '#0A0E27'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 4, 22, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+        if (idx === 3) { ctx.fillStyle = '#00E5FF'; ctx.beginPath(); ctx.arc(18, 14, 4, 0, Math.PI * 2); ctx.fill(); }
+      }));
+      // Pizza Slices (411)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-pizza-' + idx, (ctx) => {
+        ctx.save(); ctx.rotate((idx - 1.5) * 0.35);
+        ctx.fillStyle = '#FACC15'; ctx.strokeStyle = '#D97706'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(0, 40); ctx.lineTo(-34, -26); ctx.quadraticCurveTo(0, -42, 34, -26); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#D97706'; ctx.beginPath(); ctx.moveTo(-34, -26); ctx.quadraticCurveTo(0, -42, 34, -26); ctx.quadraticCurveTo(0, -32, -34, -26); ctx.fill();
+        ctx.fillStyle = '#DC2626';
+        [[-10, -14, 7], [12, -10, 6.5], [0, 12, 7.5]].forEach(([px, py, pr]) => { ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill(); });
+        ctx.restore();
+      }));
+      // Christmas Ornaments (412)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-ornament-' + idx, (ctx) => {
+        const cols = [['#DC2626', '#FCA5A5'], ['#00B8D4', '#A5F3FC'], ['#16A34A', '#86EFAC'], ['#A855F7', '#E9D5FF']][idx];
+        ctx.fillStyle = '#FACC15'; ctx.fillRect(-8, -50, 16, 12);
+        ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -54, 5, Math.PI, 0); ctx.stroke();
+        const g = ctx.createRadialGradient(-12, -12, 4, 0, 0, 42);
+        g.addColorStop(0, cols[1]); g.addColorStop(1, cols[0]);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#FACC15'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-38, 4); ctx.quadraticCurveTo(-10, 16, 38, -2); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.beginPath(); ctx.ellipse(-15, -18, 9, 5, -0.7, 0, Math.PI * 2); ctx.fill();
+      }));
+      // Wrapped Presents (413)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-present-' + idx, (ctx) => {
+        const box = ['#DC2626', '#16A34A', '#0052FF', '#A855F7'][idx];
+        ctx.fillStyle = box; ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.roundRect(-38, -30, 76, 68, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#FACC15'; ctx.fillRect(-6, -30, 12, 68); ctx.fillRect(-38, -4, 76, 12);
+        ctx.fillStyle = '#FACC15';
+        ctx.beginPath(); ctx.ellipse(-13, -38, 13, 8, -0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(13, -38, 13, 8, 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -34, 5, 0, Math.PI * 2); ctx.fill();
+      }));
+      // Christmas Trees (414)
+      [0, 1, 2, 3].forEach((idx) => makeAstTex('ast-tree-' + idx, (ctx) => {
+        ctx.fillStyle = '#7C4A21'; ctx.fillRect(-6, 30, 12, 14);
+        ctx.fillStyle = '#15803D'; ctx.strokeStyle = '#86EFAC'; ctx.lineWidth = 2.5;
+        [[-30, 32, 30, 6], [-25, 10, 25, -16], [-18, -12, 18, -36]].forEach(([lx, by, rx, ty]) => {
+          ctx.beginPath(); ctx.moveTo(0, ty); ctx.lineTo(rx, by); ctx.lineTo(lx, by); ctx.closePath(); ctx.fill(); ctx.stroke();
+        });
+        ctx.fillStyle = '#F0F9FF';
+        ctx.fillRect(-22, 4, 44, 4); ctx.fillRect(-17, -18, 34, 3.5);
+        const orn = ['#EF4444', '#FACC15', '#00E5FF'];
+        [[-12, 22], [10, 20], [0, -2], [-6, -22]].forEach(([ox, oy], i) => { ctx.fillStyle = orn[(i + idx) % 3]; ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI * 2); ctx.fill(); });
+        ctx.fillStyle = '#FACC15'; ctx.shadowColor = '#FACC15'; ctx.shadowBlur = 8;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? 3.5 : 8; ctx.lineTo(Math.cos(a) * rr, -44 + Math.sin(a) * rr); }
+        ctx.closePath(); ctx.fill(); ctx.shadowBlur = 0;
       }));
     }
 
@@ -776,7 +926,7 @@
         { id: 5, category: 1, name: 'Golden Ace',            tagline: 'Prestige champion gold hull',         priceAst: 600,  primary: 0xFACC15, trim: 0xFEF9C3, panel: 0x3B2604, thruster: 0xFF6B35, glow: 0xFDE047 },
         { id: 6, category: 1, name: 'Rubber Duck Fighter',   tagline: 'Squeaky yellow hull & orange beak',   priceAst: 450,  theme: 'silly',   motif: 'duck',      primary: 0xFACC15, trim: 0xFF6B35, panel: 0xCA8A04, thruster: 0x00E5FF, glow: 0xFEF08A },
         { id: 7, category: 1, name: 'Disco Cruiser',         tagline: 'Mirror-ball silver & neon magenta',   priceAst: 750,  theme: 'silly',   motif: 'disco',     primary: 0xE2E8F0, trim: 0xEC4899, panel: 0x581C87, thruster: 0x00E5FF, glow: 0xF472B6 },
-        { id: 8, category: 1, name: "Santa's Sleigh",        tagline: 'Crimson hull, snow trim & gold rails',priceAst: 1200, theme: 'holiday', motif: 'santa',     primary: 0xDC2626, trim: 0xFFFFFF, panel: 0x14532D, thruster: 0xFACC15, glow: 0xFCA5A5 },
+        { id: 8, category: 1, name: "Santa's Sleigh",        tagline: 'Red sleigh, gold runners & curled front',priceAst: 1200, theme: 'holiday', motif: 'santa',     primary: 0xDC2626, trim: 0xFFFFFF, panel: 0x14532D, thruster: 0xFACC15, glow: 0xFCA5A5 },
         { id: 9, category: 1, name: 'Candy Cane Interceptor',tagline: 'Peppermint stripes & frosty glow',    priceAst: 1800, theme: 'holiday', motif: 'candycane', primary: 0xFFFFFF, trim: 0xEF4444, panel: 0x166534, thruster: 0x00E5FF, glow: 0xF87171 },
       ],
       laser: [
@@ -801,28 +951,57 @@
         { id: 207, category: 3, name: 'Snowglobe Aura', tagline: 'Frosty crystal dome & snow glints', priceAst: 1600, theme: 'holiday', style: 'snowglobe', color: 0xBAE6FD, accent: 0xFFFFFF },
       ],
       sound: [
-        { id: 0,   category: 7, name: 'Default Arcade', tagline: 'Classic blaster, crunch & impact',  priceAst: 0,    theme: 'default', color: 0x00E5FF, icon: '🔊' },
-        { id: 301, category: 7, name: 'Pulse Blaster',  tagline: 'Tight FM pew, punch & shield thud', priceAst: 15,   theme: 'serious', color: 0x38BDF8, icon: '⚡' },
-        { id: 302, category: 7, name: 'Railgun',        tagline: 'Electromagnetic crack & shatter',   priceAst: 50,   theme: 'serious', color: 0x0052FF, icon: '🎯' },
-        { id: 303, category: 7, name: 'Plasma Cannon',  tagline: 'Deep plasma pulse & sizzling hit',  priceAst: 120,  theme: 'serious', color: 0xA855F7, icon: '🔮' },
-        { id: 304, category: 7, name: 'Starfighter',    tagline: 'Twin pew-pew, boom & klaxon hit',   priceAst: 220,  theme: 'serious', color: 0x32FF9A, icon: '🛸' },
-        { id: 305, category: 7, name: 'Hyperion Heavy', tagline: 'Bass cannon, shockwave & alarm',    priceAst: 350,  theme: 'serious', color: 0xFF6B35, icon: '💥' },
-        { id: 306, category: 7, name: 'Rubber Duck',    tagline: 'Squeaky laser, boing-pop & deflate',priceAst: 400,  theme: 'silly',   color: 0xFACC15, icon: '🦆' },
-        { id: 307, category: 7, name: 'Cartoon Boing',  tagline: 'Slide-whistle, splat & bonk',       priceAst: 550,  theme: 'silly',   color: 0xF472B6, icon: '🎪' },
-        { id: 308, category: 7, name: 'Kazoo Choir',    tagline: 'Kazoo toot, horn & sad trombone',   priceAst: 700,  theme: 'silly',   color: 0xFB923C, icon: '🎺' },
-        { id: 309, category: 7, name: 'Cat Meow',       tagline: 'Mew laser, purr-pop & hiss-yowl',   priceAst: 850,  theme: 'silly',   color: 0xC084FC, icon: '🐱' },
-        { id: 310, category: 7, name: 'Disco Funk',     tagline: 'Synth-wah, glass shatter & scratch',priceAst: 1000, theme: 'silly',   color: 0xEC4899, icon: '🪩' },
-        { id: 311, category: 7, name: 'Sleigh Bells',   tagline: 'Jingle-bell shot & chime burst',    priceAst: 750,  theme: 'holiday', color: 0xEF4444, icon: '🔔' },
-        { id: 312, category: 7, name: 'Snowball Pop',   tagline: 'Ice chime, snow-poof & shiver',     priceAst: 1100, theme: 'holiday', color: 0x7DD3FC, icon: '❄️' },
-        { id: 313, category: 7, name: 'Nutcracker',     tagline: 'Music-box shot, toy drum & chimes', priceAst: 1500, theme: 'holiday', color: 0x22C55E, icon: '🥁' },
-        { id: 314, category: 7, name: 'Santa Ho-Ho-Ho', tagline: 'Ho! shot, Ho-Ho-Ho! & chimney thump',priceAst: 2000, theme: 'holiday', color: 0xDC2626, icon: '🎅' },
+        { id: 0,   category: 7, name: 'Default Blaster', tagline: 'Recorded arcade laser + hull impact', priceAst: 0,    theme: 'default',   color: 0x00E5FF, icon: '🔊' },
+        { id: 301, category: 7, name: 'Pulse Blaster',   tagline: 'Real sci-fi pulse shot',              priceAst: 15,   theme: 'realistic', color: 0x38BDF8, icon: '⚡' },
+        { id: 302, category: 7, name: 'Retro Laser',     tagline: 'Classic arcade zap',                  priceAst: 50,   theme: 'realistic', color: 0x0052FF, icon: '🎯' },
+        { id: 303, category: 7, name: 'Plasma Cannon',   tagline: 'Heavy plasma blast',                  priceAst: 120,  theme: 'realistic', color: 0xA855F7, icon: '🔮' },
+        { id: 304, category: 7, name: 'Starfighter',     tagline: 'Deep starfighter cannon',             priceAst: 220,  theme: 'realistic', color: 0x32FF9A, icon: '🛸' },
+        { id: 305, category: 7, name: 'Hyperion Heavy',  tagline: 'Low, heavy energy cannon',            priceAst: 350,  theme: 'realistic', color: 0xFF6B35, icon: '💥' },
+        { id: 306, category: 7, name: 'Rubber Duck',     tagline: 'Real rubber duck squeak',             priceAst: 400,  theme: 'silly',     color: 0xFACC15, icon: '🦆' },
+        { id: 307, category: 7, name: 'Cartoon Boing',   tagline: 'Real spring boing',                   priceAst: 550,  theme: 'silly',     color: 0xF472B6, icon: '🎪' },
+        { id: 308, category: 7, name: 'Kazoo',           tagline: 'Real kazoo toot',                     priceAst: 700,  theme: 'silly',     color: 0xFB923C, icon: '🎺' },
+        { id: 309, category: 7, name: 'Cat Meow',        tagline: 'Real cat meow',                       priceAst: 850,  theme: 'silly',     color: 0xC084FC, icon: '🐱' },
+        { id: 310, category: 7, name: 'Slide Whistle',   tagline: 'Real slide whistle',                  priceAst: 1000, theme: 'silly',     color: 0xEC4899, icon: '🎵' },
+        { id: 311, category: 7, name: 'Sleigh Bells',    tagline: 'Real sleigh bells',                   priceAst: 750,  theme: 'holiday',   color: 0xEF4444, icon: '🔔' },
+        { id: 312, category: 7, name: 'Snowball Throw',  tagline: 'Real snowball hit',                   priceAst: 1100, theme: 'holiday',   color: 0x7DD3FC, icon: '❄️' },
+        { id: 313, category: 7, name: 'Jingle Bells',    tagline: 'Real jingle bells',                   priceAst: 1500, theme: 'holiday',   color: 0x22C55E, icon: '🎄' },
+        { id: 314, category: 7, name: 'Santa Ho-Ho-Ho',  tagline: 'Real Santa ho-ho-ho voice',           priceAst: 2000, theme: 'holiday',   color: 0xDC2626, icon: '🎅' },
+        { id: 315, category: 7, name: 'Christmas Bells', tagline: 'Real church Christmas bells',         priceAst: 1300, theme: 'holiday',   color: 0xFACC15, icon: '✨' },
+      ],
+      boom: [
+        { id: 0,   category: 9, name: 'Default Boom',        tagline: 'Recorded crunchy explosion',      priceAst: 0,    theme: 'default',   color: 0x00E5FF, icon: '💥' },
+        { id: 501, category: 9, name: 'Rock Blast',          tagline: 'Crunchy rock explosion',          priceAst: 25,   theme: 'realistic', color: 0x8A7560, icon: '🪨' },
+        { id: 502, category: 9, name: 'Pickaxe Crack',       tagline: 'Sharp stone crack',               priceAst: 60,   theme: 'realistic', color: 0xA8A29E, icon: '⛏️' },
+        { id: 503, category: 9, name: 'Meteor Impact',       tagline: 'Heavy rock impact',               priceAst: 140,  theme: 'realistic', color: 0xFF6B35, icon: '☄️' },
+        { id: 504, category: 9, name: 'Deep Boom',           tagline: 'Low, punchy blast',               priceAst: 240,  theme: 'realistic', color: 0x38BDF8, icon: '💣' },
+        { id: 505, category: 9, name: 'Thunderous Blast',    tagline: 'Long, deep explosion',            priceAst: 350,  theme: 'realistic', color: 0xA855F7, icon: '🌩️' },
+        { id: 506, category: 9, name: 'Duck Squeak Burst',   tagline: 'Real rubber duck squeak',         priceAst: 400,  theme: 'silly',     color: 0xFACC15, icon: '🦆' },
+        { id: 507, category: 9, name: 'Balloon Pop',         tagline: 'Real balloon pop',                priceAst: 550,  theme: 'silly',     color: 0xF472B6, icon: '🎈' },
+        { id: 508, category: 9, name: 'Cartoon Splat',       tagline: 'Real splat',                      priceAst: 700,  theme: 'silly',     color: 0x32FF9A, icon: '💫' },
+        { id: 509, category: 9, name: 'Whoopee Cushion',     tagline: 'Real whoopee cushion',            priceAst: 850,  theme: 'silly',     color: 0xFB923C, icon: '😜' },
+        { id: 510, category: 9, name: 'Dog Woof-Woof',       tagline: 'Real dog barks',                  priceAst: 1000, theme: 'silly',     color: 0xC084FC, icon: '🐶' },
+        { id: 511, category: 9, name: 'Sleigh Bell Burst',   tagline: 'Real sleigh bells shaking',       priceAst: 750,  theme: 'holiday',   color: 0xEF4444, icon: '🔔' },
+        { id: 512, category: 9, name: 'Snow Crunch',         tagline: 'Real snow impact crunch',         priceAst: 1100, theme: 'holiday',   color: 0xBAE6FD, icon: '❄️' },
+        { id: 513, category: 9, name: 'Ice Shatter',         tagline: 'Real glass & ice shatter',        priceAst: 1400, theme: 'holiday',   color: 0x7DD3FC, icon: '🧊' },
+        { id: 514, category: 9, name: 'Nutcracker Crunch',   tagline: 'Real nutshell cracking',          priceAst: 1700, theme: 'holiday',   color: 0xB46931, icon: '🥜' },
+        { id: 515, category: 9, name: 'Santa Ho Ho Ho',      tagline: 'Real Santa "Ho Ho Ho!" voice',    priceAst: 2000, theme: 'holiday',   color: 0xDC2626, icon: '🎅' },
       ],
       asteroid: [
-        { id: 0,   category: 8, name: 'Default Rocky',   tagline: 'Faceted space rocks with glowing ore', priceAst: 0,    style: 'rock',    texPrefix: 'ast-',         shatter: [0xFFFFFF, 0x00E5FF, 0xFF6B35, 0x8A7560] },
-        { id: 401, category: 8, name: 'Rubber Ducks',    tagline: 'Floating bath ducks, bubbly shatter',  priceAst: 500,  theme: 'silly',   style: 'duck',    texPrefix: 'ast-duck-',    shatter: [0xFACC15, 0xFEF08A, 0xFF6B35, 0x00E5FF] },
-        { id: 402, category: 8, name: 'Disco Balls',     tagline: 'Mirror balls with glitter shatter',    priceAst: 900,  theme: 'silly',   style: 'disco',   texPrefix: 'ast-disco-',   shatter: [0xFFFFFF, 0xEC4899, 0x00E5FF, 0xFACC15] },
-        { id: 403, category: 8, name: 'Gingerbread Men', tagline: 'Iced cookies with sugar shatter',      priceAst: 1200, theme: 'holiday', style: 'ginger',  texPrefix: 'ast-ginger-',  shatter: [0xF5CBA7, 0xFFFFFF, 0xEF4444, 0x22C55E] },
-        { id: 404, category: 8, name: 'Snowmen',         tagline: 'Frosty snowmen, snowflake shatter',    priceAst: 1800, theme: 'holiday', style: 'snowman', texPrefix: 'ast-snowman-', shatter: [0xFFFFFF, 0xBAE6FD, 0x00E5FF, 0xFF6B35] },
+        { id: 0,   category: 8, name: 'Default Rocky',    tagline: 'Faceted space rocks with glowing ore', priceAst: 0,    style: 'rock',     texPrefix: 'ast-',          shatter: [0xFFFFFF, 0x00E5FF, 0xFF6B35, 0x8A7560] },
+        { id: 405, category: 8, name: 'Ice Comets',       tagline: 'Pale blue ice with a frosty tail',     priceAst: 50,   theme: 'realistic', style: 'ice',     texPrefix: 'ast-ice-',      shatter: [0xE0F2FE, 0x7DD3FC, 0xFFFFFF, 0x00E5FF] },
+        { id: 406, category: 8, name: 'Molten Lava Rocks',tagline: 'Dark crust split by glowing lava',     priceAst: 120,  theme: 'realistic', style: 'lava',    texPrefix: 'ast-lava-',     shatter: [0xFF6B35, 0xFACC15, 0xDC2626, 0x3B1A10] },
+        { id: 407, category: 8, name: 'Iron Meteors',     tagline: 'Brushed metal with rusted pits',       priceAst: 220,  theme: 'realistic', style: 'iron',    texPrefix: 'ast-iron-',     shatter: [0xCBD5E1, 0x94A3B8, 0xFF6B35, 0x00E5FF] },
+        { id: 408, category: 8, name: 'Crystal Geodes',   tagline: 'Rocky shell with cyan crystal core',   priceAst: 350,  theme: 'realistic', style: 'geode',   texPrefix: 'ast-geode-',    shatter: [0x00E5FF, 0xA5F3FC, 0xA855F7, 0xFFFFFF] },
+        { id: 401, category: 8, name: 'Rubber Ducks',     tagline: 'Floating bath ducks, bubbly shatter',  priceAst: 500,  theme: 'silly',   style: 'duck',     texPrefix: 'ast-duck-',     shatter: [0xFACC15, 0xFEF08A, 0xFF6B35, 0x00E5FF] },
+        { id: 409, category: 8, name: 'Frosted Donuts',   tagline: 'Pink sprinkle donuts',                 priceAst: 650,  theme: 'silly',   style: 'donut',    texPrefix: 'ast-donut-',    shatter: [0xF9A8D4, 0xFACC15, 0x00E5FF, 0xFFFFFF] },
+        { id: 410, category: 8, name: 'Smiley Faces',     tagline: 'Big yellow grinning faces',            priceAst: 800,  theme: 'silly',   style: 'smiley',   texPrefix: 'ast-smiley-',   shatter: [0xFACC15, 0xFEF08A, 0x00E5FF, 0xFFFFFF] },
+        { id: 402, category: 8, name: 'Disco Balls',      tagline: 'Mirror balls with glitter shatter',    priceAst: 900,  theme: 'silly',   style: 'disco',    texPrefix: 'ast-disco-',    shatter: [0xFFFFFF, 0xEC4899, 0x00E5FF, 0xFACC15] },
+        { id: 411, category: 8, name: 'Pizza Slices',     tagline: 'Cheesy pepperoni slices',              priceAst: 1000, theme: 'silly',   style: 'pizza',    texPrefix: 'ast-pizza-',    shatter: [0xFACC15, 0xEF4444, 0xF5CBA7, 0xFFFFFF] },
+        { id: 412, category: 8, name: 'Christmas Ornaments', tagline: 'Shiny baubles with gold caps',      priceAst: 900,  theme: 'holiday', style: 'ornament', texPrefix: 'ast-ornament-', shatter: [0xEF4444, 0xFACC15, 0xFFFFFF, 0x22C55E] },
+        { id: 403, category: 8, name: 'Gingerbread Men',  tagline: 'Iced cookies with sugar shatter',      priceAst: 1200, theme: 'holiday', style: 'ginger',   texPrefix: 'ast-ginger-',   shatter: [0xF5CBA7, 0xFFFFFF, 0xEF4444, 0x22C55E] },
+        { id: 413, category: 8, name: 'Wrapped Presents', tagline: 'Gift boxes with ribbon bows',          priceAst: 1500, theme: 'holiday', style: 'present',  texPrefix: 'ast-present-',  shatter: [0xEF4444, 0xFACC15, 0x22C55E, 0xFFFFFF] },
+        { id: 404, category: 8, name: 'Snowmen',          tagline: 'Frosty snowmen, snowflake shatter',    priceAst: 1800, theme: 'holiday', style: 'snowman',  texPrefix: 'ast-snowman-',  shatter: [0xFFFFFF, 0xBAE6FD, 0x00E5FF, 0xFF6B35] },
+        { id: 414, category: 8, name: 'Christmas Trees',  tagline: 'Snowy pines with star toppers',        priceAst: 2000, theme: 'holiday', style: 'tree',     texPrefix: 'ast-tree-',     shatter: [0x22C55E, 0x86EFAC, 0xFACC15, 0xFFFFFF] },
       ],
     };
 
@@ -835,13 +1014,15 @@
           laser: Number(j.laser) || 0,
           shield: Number(j.shield) || 0,
           sound: Number(j.sound) || 0,
+          boom: Number(j.boom) || 0,
           asteroid: Number(j.asteroid) || 0,
         };
-      } catch (e) { return { ship: 0, laser: 0, shield: 0, sound: 0, asteroid: 0 }; }
+      } catch (e) { return { ship: 0, laser: 0, shield: 0, sound: 0, boom: 0, asteroid: 0 }; }
     }
     let equippedCosmetics = loadEquipped();
     if (typeof window !== 'undefined' && window.AstAudio?.setSoundPack) {
       window.AstAudio.setSoundPack(equippedCosmetics.sound);
+      if (window.AstAudio.setExplosionPack) window.AstAudio.setExplosionPack(equippedCosmetics.boom);
     }
     function saveEquipped() {
       try { localStorage.setItem(COSMETIC_EQUIP_KEY, JSON.stringify(equippedCosmetics)); } catch (e) {}
@@ -870,6 +1051,66 @@
       const damaged = state === 'damaged';
       const primary = sk.primary;
       const trim = damaged ? 0xFF6B35 : sk.trim;
+
+      // Santa's Sleigh (ship id 8): drawn as a real sleigh seen from above (runners, curled front, red body,
+      // gold trim, gift sack). Visual only: same physics body (36x48) and gameplay as every other ship.
+      if (sk.motif === 'santa') {
+        const gold = damaged ? 0xFF6B35 : 0xFACC15;
+        // Rear thruster glow (same placement as the fighter's thrusters)
+        g.fillStyle(0xFACC15, 0.9);
+        g.fillTriangle(-9 * s, 24 * s, -3 * s, 24 * s, -6 * s, 32 * s);
+        g.fillTriangle(3 * s, 24 * s, 9 * s, 24 * s, 6 * s, 32 * s);
+        // Runners: two gold rails with curled-up fronts
+        g.lineStyle(2.6, gold, 1);
+        [-18, 18].forEach((rx) => {
+          g.beginPath();
+          g.moveTo(rx * s, 27 * s);
+          g.lineTo(rx * s, -20 * s);
+          g.arc((rx < 0 ? rx + 5 : rx - 5) * s, -20 * s, 5 * s, rx < 0 ? Math.PI : 0, rx < 0 ? Math.PI * 1.85 : -Math.PI * 0.85, rx < 0);
+          g.strokePath();
+          // runner struts
+          g.lineStyle(1.6, gold, 0.9);
+          g.beginPath(); g.moveTo(rx * s, -8 * s); g.lineTo((rx < 0 ? rx + 5 : rx - 5) * s, -8 * s); g.strokePath();
+          g.beginPath(); g.moveTo(rx * s, 16 * s); g.lineTo((rx < 0 ? rx + 5 : rx - 5) * s, 16 * s); g.strokePath();
+          g.lineStyle(2.6, gold, 1);
+        });
+        // Sleigh body: red tub, rounded back, curled front lip at the top
+        g.fillStyle(0xDC2626, 1);
+        g.lineStyle(2.2, gold, 1);
+        g.beginPath();
+        g.moveTo(-13 * s, 24 * s);
+        g.lineTo(-13 * s, -18 * s);
+        g.arc(0, -18 * s, 13 * s, Math.PI, Math.PI * 2, false);
+        g.lineTo(13 * s, 24 * s);
+        g.arc(0, 24 * s, 13 * s, 0, Math.PI, false);
+        g.closePath();
+        g.fillPath();
+        g.strokePath();
+        // Curled front scroll
+        g.lineStyle(2.4, gold, 1);
+        g.beginPath(); g.arc(0, -27 * s, 5 * s, Math.PI * 0.15, Math.PI * 1.6, false); g.strokePath();
+        // Gold trim stripes on the body
+        g.lineStyle(1.6, gold, 0.95);
+        g.beginPath(); g.moveTo(-11 * s, -12 * s); g.lineTo(11 * s, -12 * s); g.strokePath();
+        g.beginPath(); g.moveTo(-12 * s, 21 * s); g.lineTo(12 * s, 21 * s); g.strokePath();
+        // Gift sack in the back (white fur top, green sack)
+        g.fillStyle(0x166534, 1);
+        g.fillEllipse(0, 12 * s, 17 * s, 13 * s);
+        g.fillStyle(0xFFFFFF, 0.95);
+        g.fillEllipse(0, 7 * s, 17 * s, 5 * s);
+        g.fillStyle(0xEF4444, 1); g.fillCircle(-4 * s, 13 * s, 2.6 * s);
+        g.fillStyle(0xFACC15, 1); g.fillCircle(3 * s, 15 * s, 2.4 * s);
+        g.fillStyle(0x00E5FF, 1); g.fillCircle(0, 10 * s, 2 * s);
+        // Seat with Santa's red hat seen from above
+        g.fillStyle(0x7F1D1D, 1);
+        g.fillRoundedRect(-9 * s, -9 * s, 18 * s, 11 * s, 3 * s);
+        g.fillStyle(0xDC2626, 1);
+        g.fillCircle(0, -4 * s, 5.5 * s);
+        g.fillStyle(0xFFFFFF, 1);
+        g.fillCircle(0, -4 * s, 2 * s);
+        g._shipState = state || 'normal';
+        return;
+      }
 
       // Outer angular fighter silhouette (identical geometry & hitbox across all skins)
       g.fillStyle(primary, 1);
@@ -2551,7 +2792,7 @@ startButton.addEventListener("click", async () => {
           ownedCosmeticIds = new Set([0, ...ids.map((x) => Number(x))]);
           // Validate equipped items against on-chain ownership
           let changed = false;
-          for (const cat of ['ship', 'laser', 'shield', 'sound', 'asteroid']) {
+          for (const cat of ['ship', 'laser', 'shield', 'sound', 'boom', 'asteroid']) {
             if (equippedCosmetics[cat] !== 0 && !ownedCosmeticIds.has(equippedCosmetics[cat])) {
               equippedCosmetics[cat] = 0;
               changed = true;
@@ -2559,6 +2800,7 @@ startButton.addEventListener("click", async () => {
           }
           if (changed) { saveEquipped(); if (ship) drawShipGraphic(ship, ship._shipState || 'normal'); }
           window.AstAudio?.setSoundPack?.(equippedCosmetics.sound);
+          window.AstAudio?.setExplosionPack?.(equippedCosmetics.boom);
         } catch (e) { console.warn('[hangar] ownedItems read failed', e?.message || e); }
       }
       return getHangarState();
@@ -2591,7 +2833,10 @@ startButton.addEventListener("click", async () => {
       saveEquipped();
       if (catKey === 'ship' && ship) drawShipGraphic(ship, ship._shipState || 'normal');
       if (catKey === 'sound') window.AstAudio?.setSoundPack?.(id);
-      if (catKey === 'sound') window.AstAudio?.previewPack?.(id); else window.AstAudio?.chime();
+      if (catKey === 'boom') window.AstAudio?.setExplosionPack?.(id);
+      if (catKey === 'sound') window.AstAudio?.previewPack?.(id);
+      else if (catKey === 'boom') window.AstAudio?.previewBoom?.(id);
+      else window.AstAudio?.chime();
       return true;
     }
 

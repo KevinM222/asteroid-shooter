@@ -8,7 +8,7 @@ import { ethers } from 'ethers';
 const root = path.join(import.meta.dirname, '..', '..');
 const addJs = fs.readFileSync(path.join(root, 'add-cosmetics', 'add.js'), 'utf8');
 
-test('add-cosmetics reads owner + 30 item statuses via Multicall3 aggregate3 (one eth_call)', () => {
+test('add-cosmetics reads owner + 56 item statuses via Multicall3 aggregate3 (one eth_call)', () => {
   assert.match(addJs, /MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11'/);
   assert.match(addJs, /aggregate3\(/);
   assert.match(addJs, /provider\.call\(\{ to: MULTICALL3/);
@@ -34,9 +34,9 @@ test('reads retry with backoff on rate limits and fall back to the wallet provid
   assert.match(addJs, /providers\.push\(\{ name: 'wallet provider'/);
 });
 
-test('Multicall3 aggregate3 calldata round-trips owner() + itemInfo(id) for all 30 items', () => {
+test('Multicall3 aggregate3 calldata round-trips owner() + itemInfo(id) for all 56 items', () => {
   const ids = [...addJs.matchAll(/\{\s*id:\s*(\d+),\s*category:\s*\d+,\s*name:/g)].map((m) => Number(m[1]));
-  assert.equal(ids.length, 30);
+  assert.equal(ids.length, 56);
   const shop = new ethers.Interface([
     'function owner() view returns (address)',
     'function itemInfo(uint256 itemId) view returns (uint8 category, uint256 price, bool active)',
@@ -49,7 +49,7 @@ test('Multicall3 aggregate3 calldata round-trips owner() + itemInfo(id) for all 
   for (const id of ids) calls.push({ target: SHOP, allowFailure: false, callData: shop.encodeFunctionData('itemInfo', [id]) });
   const data = mc.encodeFunctionData('aggregate3', [calls]);
   const decoded = mc.decodeFunctionData('aggregate3', data)[0];
-  assert.equal(decoded.length, 31);
+  assert.equal(decoded.length, 57);
   assert.equal(shop.decodeFunctionData('owner', decoded[0].callData).length, 0);
   decoded.slice(1).forEach((c, i) => assert.equal(Number(shop.decodeFunctionData('itemInfo', c.callData)[0]), ids[i]));
 
@@ -60,7 +60,7 @@ test('Multicall3 aggregate3 calldata round-trips owner() + itemInfo(id) for all 
   const results = [[true, ownerRet], ...ids.map(() => [true, itemRet])];
   const raw = coder.encode(['tuple(bool success, bytes returnData)[]'], [results]);
   const [out] = mc.decodeFunctionResult('aggregate3', raw);
-  assert.equal(out.length, 31);
+  assert.equal(out.length, 57);
   assert.equal(ethers.getAddress(shop.decodeFunctionResult('owner', out[0].returnData)[0]), '0xACfCA8Bc6567E7DB35AD8C814756695dad1cfB30');
   const [cat, price, active] = shop.decodeFunctionResult('itemInfo', out[1].returnData);
   assert.equal(Number(cat), 7);

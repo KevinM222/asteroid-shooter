@@ -1,0 +1,920 @@
+[
+ {
+  "file": "/assets/sfx/laser_0.mp3",
+  "event": "laser",
+  "itemId": 0,
+  "itemName": "Default Blaster",
+  "type": "Default",
+  "durationSec": 0.63,
+  "bytes": 5267,
+  "sources": [
+   {
+    "source": "Kenney digital-audio: laser1.ogg",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_301.mp3",
+  "event": "laser",
+  "itemId": 301,
+  "itemName": "Pulse Blaster",
+  "type": "Realistic",
+  "durationSec": 0.29,
+  "bytes": 2550,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: laserSmall_001.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_302.mp3",
+  "event": "laser",
+  "itemId": 302,
+  "itemName": "Retro Laser",
+  "type": "Realistic",
+  "durationSec": 0.29,
+  "bytes": 2550,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: laserRetro_002.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_303.mp3",
+  "event": "laser",
+  "itemId": 303,
+  "itemName": "Plasma Cannon",
+  "type": "Realistic",
+  "durationSec": 0.57,
+  "bytes": 4849,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: laserLarge_001.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_304.mp3",
+  "event": "laser",
+  "itemId": 304,
+  "itemName": "Starfighter",
+  "type": "Realistic",
+  "durationSec": 0.71,
+  "bytes": 5894,
+  "sources": [
+   {
+    "source": "Kenney digital-audio: laser5.ogg",
+    "url": "https://kenney.nl/assets/digital-audio",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_305.mp3",
+  "event": "laser",
+  "itemId": 305,
+  "itemName": "Hyperion Heavy",
+  "type": "Realistic",
+  "durationSec": 0.65,
+  "bytes": 5476,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: laserLarge_004.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "speed/pitch x0.8"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_306.mp3",
+  "event": "laser",
+  "itemId": 306,
+  "itemName": "Rubber Duck",
+  "type": "Silly",
+  "durationSec": 1.23,
+  "bytes": 10074,
+  "sources": [
+   {
+    "source": "Freesound 201285: Rubber duck toy squeaking.wav by panmaterac",
+    "url": "https://freesound.org/people/panmaterac/sounds/201285/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0.05-1.3s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_307.mp3",
+  "event": "laser",
+  "itemId": 307,
+  "itemName": "Cartoon Boing",
+  "type": "Silly",
+  "durationSec": 1.54,
+  "bytes": 12581,
+  "sources": [
+   {
+    "source": "Freesound 510496: SpringBoing.wav by Slanted",
+    "url": "https://freesound.org/people/Slanted/sounds/510496/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0-1.5s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_308.mp3",
+  "event": "laser",
+  "itemId": 308,
+  "itemName": "Kazoo",
+  "type": "Silly",
+  "durationSec": 1.23,
+  "bytes": 10074,
+  "sources": [
+   {
+    "source": "Freesound 506308: kazoo excess.wav by Saltbearer",
+    "url": "https://freesound.org/people/Saltbearer/sounds/506308/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_309.mp3",
+  "event": "laser",
+  "itemId": 309,
+  "itemName": "Cat Meow",
+  "type": "Silly",
+  "durationSec": 1.54,
+  "bytes": 12581,
+  "sources": [
+   {
+    "source": "Freesound 110011: cat meow by tuberatanka",
+    "url": "https://freesound.org/people/tuberatanka/sounds/110011/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_310.mp3",
+  "event": "laser",
+  "itemId": 310,
+  "itemName": "Slide Whistle",
+  "type": "Silly",
+  "durationSec": 1.96,
+  "bytes": 15925,
+  "sources": [
+   {
+    "source": "Freesound 517633: SLIDE WHISTLE - 1 by SamuelGremaud",
+    "url": "https://freesound.org/people/SamuelGremaud/sounds/517633/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0.35-2.3s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_311.mp3",
+  "event": "laser",
+  "itemId": 311,
+  "itemName": "Sleigh Bells",
+  "type": "Holiday",
+  "durationSec": 1.02,
+  "bytes": 8402,
+  "sources": [
+   {
+    "source": "Freesound 261006: Sleigh Bells by Zott820",
+    "url": "https://freesound.org/people/Zott820/sounds/261006/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0-1s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_312.mp3",
+  "event": "laser",
+  "itemId": 312,
+  "itemName": "Snowball Throw",
+  "type": "Holiday",
+  "durationSec": 0.57,
+  "bytes": 4849,
+  "sources": [
+   {
+    "source": "Freesound 378059: sfx_snowball_hit-02.wav by bajko",
+    "url": "https://freesound.org/people/bajko/sounds/378059/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_313.mp3",
+  "event": "laser",
+  "itemId": 313,
+  "itemName": "Jingle Bells",
+  "type": "Holiday",
+  "durationSec": 0.55,
+  "bytes": 4640,
+  "sources": [
+   {
+    "source": "Freesound 413234: jingled bells shrt.wav by tec_studio",
+    "url": "https://freesound.org/people/tec_studio/sounds/413234/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_314.mp3",
+  "event": "laser",
+  "itemId": 314,
+  "itemName": "Santa Ho-Ho-Ho",
+  "type": "Holiday",
+  "durationSec": 2.25,
+  "bytes": 18224,
+  "sources": [
+   {
+    "source": "Freesound 610308: ho ho ho gravelly.wav by cognito perceptu",
+    "url": "https://freesound.org/people/cognito%20perceptu/sounds/610308/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/laser_315.mp3",
+  "event": "laser",
+  "itemId": 315,
+  "itemName": "Christmas Bells",
+  "type": "Holiday",
+  "durationSec": 1.85,
+  "bytes": 15089,
+  "sources": [
+   {
+    "source": "Freesound 536251: Christmas Bells 1 by Cloud-10",
+    "url": "https://freesound.org/people/Cloud-10/sounds/536251/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0.65-2.6s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_0.mp3",
+  "event": "damage",
+  "itemId": 0,
+  "itemName": "Default Blaster",
+  "type": "Default",
+  "durationSec": 0.42,
+  "bytes": 3595,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: impactMetal_000.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_301.mp3",
+  "event": "damage",
+  "itemId": 301,
+  "itemName": "Pulse Blaster",
+  "type": "Realistic",
+  "durationSec": 0.37,
+  "bytes": 3177,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: impactMetal_002.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_302.mp3",
+  "event": "damage",
+  "itemId": 302,
+  "itemName": "Retro Laser",
+  "type": "Realistic",
+  "durationSec": 0.39,
+  "bytes": 3386,
+  "sources": [
+   {
+    "source": "Kenney impact-sounds: impactMetal_heavy_001.ogg",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_303.mp3",
+  "event": "damage",
+  "itemId": 303,
+  "itemName": "Plasma Cannon",
+  "type": "Realistic",
+  "durationSec": 0.76,
+  "bytes": 6312,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: forceField_002.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_304.mp3",
+  "event": "damage",
+  "itemId": 304,
+  "itemName": "Starfighter",
+  "type": "Realistic",
+  "durationSec": 0.47,
+  "bytes": 4013,
+  "sources": [
+   {
+    "source": "Kenney impact-sounds: impactPlate_heavy_000.ogg",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_305.mp3",
+  "event": "damage",
+  "itemId": 305,
+  "itemName": "Hyperion Heavy",
+  "type": "Realistic",
+  "durationSec": 0.57,
+  "bytes": 4849,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: impactMetal_003.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_306.mp3",
+  "event": "damage",
+  "itemId": 306,
+  "itemName": "Rubber Duck",
+  "type": "Silly",
+  "durationSec": 1.23,
+  "bytes": 10074,
+  "sources": [
+   {
+    "source": "Freesound 882291: Squeaky Toy by Qvantor",
+    "url": "https://freesound.org/people/Qvantor/sounds/882291/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_307.mp3",
+  "event": "damage",
+  "itemId": 307,
+  "itemName": "Cartoon Boing",
+  "type": "Silly",
+  "durationSec": 1.54,
+  "bytes": 12581,
+  "sources": [
+   {
+    "source": "Freesound 510496: SpringBoing.wav by Slanted",
+    "url": "https://freesound.org/people/Slanted/sounds/510496/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 2-3.5s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_308.mp3",
+  "event": "damage",
+  "itemId": 308,
+  "itemName": "Kazoo",
+  "type": "Silly",
+  "durationSec": 1.23,
+  "bytes": 10074,
+  "sources": [
+   {
+    "source": "Freesound 506308: kazoo excess.wav by Saltbearer",
+    "url": "https://freesound.org/people/Saltbearer/sounds/506308/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "speed/pitch x0.8"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_309.mp3",
+  "event": "damage",
+  "itemId": 309,
+  "itemName": "Cat Meow",
+  "type": "Silly",
+  "durationSec": 0.71,
+  "bytes": 5894,
+  "sources": [
+   {
+    "source": "Freesound 485952: Cat Hissing by aunrea",
+    "url": "https://freesound.org/people/aunrea/sounds/485952/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_310.mp3",
+  "event": "damage",
+  "itemId": 310,
+  "itemName": "Slide Whistle",
+  "type": "Silly",
+  "durationSec": 0.91,
+  "bytes": 7566,
+  "sources": [
+   {
+    "source": "Freesound 882290: Clown Horn Honk Honk by Qvantor",
+    "url": "https://freesound.org/people/Qvantor/sounds/882290/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_311.mp3",
+  "event": "damage",
+  "itemId": 311,
+  "itemName": "Sleigh Bells",
+  "type": "Holiday",
+  "durationSec": 1.54,
+  "bytes": 12581,
+  "sources": [
+   {
+    "source": "Freesound 261006: Sleigh Bells by Zott820",
+    "url": "https://freesound.org/people/Zott820/sounds/261006/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 1.5-3s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_312.mp3",
+  "event": "damage",
+  "itemId": 312,
+  "itemName": "Snowball Throw",
+  "type": "Holiday",
+  "durationSec": 0.78,
+  "bytes": 6521,
+  "sources": [
+   {
+    "source": "Freesound 238895: FX_SNOWBALL_HITS_WINDOW_OUTSIDE.wav by Olichite",
+    "url": "https://freesound.org/people/Olichite/sounds/238895/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_313.mp3",
+  "event": "damage",
+  "itemId": 313,
+  "itemName": "Jingle Bells",
+  "type": "Holiday",
+  "durationSec": 1.44,
+  "bytes": 11745,
+  "sources": [
+   {
+    "source": "Freesound 413169: jingled bells 1_11025 Hz_.wav (approx) by tec_studio",
+    "url": "https://freesound.org/people/tec_studio/sounds/413169/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_314.mp3",
+  "event": "damage",
+  "itemId": 314,
+  "itemName": "Santa Ho-Ho-Ho",
+  "type": "Holiday",
+  "durationSec": 2.04,
+  "bytes": 16552,
+  "sources": [
+   {
+    "source": "Freesound 132414: Santa Falls Down the Chimbley.wav by ecfike",
+    "url": "https://freesound.org/people/ecfike/sounds/132414/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0.25-ends"
+  ]
+ },
+ {
+  "file": "/assets/sfx/damage_315.mp3",
+  "event": "damage",
+  "itemId": 315,
+  "itemName": "Christmas Bells",
+  "type": "Holiday",
+  "durationSec": 0.57,
+  "bytes": 4849,
+  "sources": [
+   {
+    "source": "Kenney impact-sounds: impactBell_heavy_002.ogg",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_0.mp3",
+  "event": "boom",
+  "itemId": 0,
+  "itemName": "Default Boom",
+  "type": "Default",
+  "durationSec": 0.81,
+  "bytes": 6730,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: explosionCrunch_000.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_501.mp3",
+  "event": "boom",
+  "itemId": 501,
+  "itemName": "Rock Blast",
+  "type": "Realistic",
+  "durationSec": 1.33,
+  "bytes": 10909,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: explosionCrunch_001.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_502.mp3",
+  "event": "boom",
+  "itemId": 502,
+  "itemName": "Pickaxe Crack",
+  "type": "Realistic",
+  "durationSec": 0.63,
+  "bytes": 5267,
+  "sources": [
+   {
+    "source": "Kenney impact-sounds: impactMining_001.ogg",
+    "url": "https://kenney.nl/assets/impact-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_503.mp3",
+  "event": "boom",
+  "itemId": 503,
+  "itemName": "Meteor Impact",
+  "type": "Realistic",
+  "durationSec": 0.78,
+  "bytes": 6521,
+  "sources": [
+   {
+    "source": "Freesound 385938: S020_Rock_Impact_Mono.wav by P\u00f3l",
+    "url": "https://freesound.org/people/P%C3%B3l/sounds/385938/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_504.mp3",
+  "event": "boom",
+  "itemId": 504,
+  "itemName": "Deep Boom",
+  "type": "Realistic",
+  "durationSec": 0.91,
+  "bytes": 7566,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: lowFrequency_explosion_001.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_505.mp3",
+  "event": "boom",
+  "itemId": 505,
+  "itemName": "Thunderous Blast",
+  "type": "Realistic",
+  "durationSec": 1.65,
+  "bytes": 13417,
+  "sources": [
+   {
+    "source": "Kenney sci-fi-sounds: lowFrequency_explosion_000.ogg",
+    "url": "https://kenney.nl/assets/sci-fi-sounds",
+    "license": "CC0 1.0"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_506.mp3",
+  "event": "boom",
+  "itemId": 506,
+  "itemName": "Duck Squeak Burst",
+  "type": "Silly",
+  "durationSec": 0.44,
+  "bytes": 3804,
+  "sources": [
+   {
+    "source": "Freesound 403507: Rubber-Duck_Squeezes.wav by LamaMakesMusic",
+    "url": "https://freesound.org/people/LamaMakesMusic/sounds/403507/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0.25-0.75s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_507.mp3",
+  "event": "boom",
+  "itemId": 507,
+  "itemName": "Balloon Pop",
+  "type": "Silly",
+  "durationSec": 0.47,
+  "bytes": 4013,
+  "sources": [
+   {
+    "source": "Freesound 563197: Balloon Pop by Lukeo135",
+    "url": "https://freesound.org/people/Lukeo135/sounds/563197/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_508.mp3",
+  "event": "boom",
+  "itemId": 508,
+  "itemName": "Cartoon Splat",
+  "type": "Silly",
+  "durationSec": 0.84,
+  "bytes": 6939,
+  "sources": [
+   {
+    "source": "Freesound 445118: Cartoon - Splat! by Breviceps",
+    "url": "https://freesound.org/people/Breviceps/sounds/445118/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_509.mp3",
+  "event": "boom",
+  "itemId": 509,
+  "itemName": "Whoopee Cushion",
+  "type": "Silly",
+  "durationSec": 0.86,
+  "bytes": 7148,
+  "sources": [
+   {
+    "source": "Freesound 398284: Whoopee Cushion by FlashTrauma",
+    "url": "https://freesound.org/people/FlashTrauma/sounds/398284/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_510.mp3",
+  "event": "boom",
+  "itemId": 510,
+  "itemName": "Dog Woof-Woof",
+  "type": "Silly",
+  "durationSec": 0.52,
+  "bytes": 4431,
+  "sources": [
+   {
+    "source": "Freesound 277058: Single Dog Bark by kwahmah_02",
+    "url": "https://freesound.org/people/kwahmah_02/sounds/277058/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   },
+   {
+    "source": "Freesound 277058: Single Dog Bark by kwahmah_02",
+    "url": "https://freesound.org/people/kwahmah_02/sounds/277058/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "played twice",
+   "speed/pitch x0.9, played twice"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_511.mp3",
+  "event": "boom",
+  "itemId": 511,
+  "itemName": "Sleigh Bell Burst",
+  "type": "Holiday",
+  "durationSec": 1.54,
+  "bytes": 12581,
+  "sources": [
+   {
+    "source": "Freesound 261006: Sleigh Bells by Zott820",
+    "url": "https://freesound.org/people/Zott820/sounds/261006/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 4.4-5.9s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_512.mp3",
+  "event": "boom",
+  "itemId": 512,
+  "itemName": "Snow Crunch",
+  "type": "Holiday",
+  "durationSec": 0.99,
+  "bytes": 8193,
+  "sources": [
+   {
+    "source": "Freesound 167081: JM_IMPACT_01b - Snow on cement.wav by Julien_Matthey",
+    "url": "https://freesound.org/people/Julien_Matthey/sounds/167081/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_513.mp3",
+  "event": "boom",
+  "itemId": 513,
+  "itemName": "Ice Shatter",
+  "type": "Holiday",
+  "durationSec": 0.81,
+  "bytes": 6730,
+  "sources": [
+   {
+    "source": "Freesound 861044: Hard Glass Break 3 by ElevatorFan2020",
+    "url": "https://freesound.org/people/ElevatorFan2020/sounds/861044/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed silence"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_514.mp3",
+  "event": "boom",
+  "itemId": 514,
+  "itemName": "Nutcracker Crunch",
+  "type": "Holiday",
+  "durationSec": 0.71,
+  "bytes": 5894,
+  "sources": [
+   {
+    "source": "Freesound 378288: destruction of nutshell.wav by 13GPanska_Langerova_Lucie",
+    "url": "https://freesound.org/people/13GPanska_Langerova_Lucie/sounds/378288/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0.95-2.05s"
+  ]
+ },
+ {
+  "file": "/assets/sfx/boom_515.mp3",
+  "event": "boom",
+  "itemId": 515,
+  "itemName": "Santa Ho Ho Ho",
+  "type": "Holiday",
+  "durationSec": 1.88,
+  "bytes": 15298,
+  "sources": [
+   {
+    "source": "Freesound 331333: Santa Claus Merry Christmas Ho-Ho-Ho.mp3 by metaepitome",
+    "url": "https://freesound.org/people/metaepitome/sounds/331333/",
+    "license": "CC0 1.0 (publicdomain/zero)"
+   }
+  ],
+  "edits": [
+   "trimmed 0.05-1.95s"
+  ]
+ }
+]
