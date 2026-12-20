@@ -114,5 +114,6 @@
       ]
     }
   ],
-  "buildCommand": "node stamp-assets.mjs"
+  "buildCommand": "node stamp-assets.mjs",
+  "outputDirectory": "."
 }
