@@ -606,3 +606,17 @@ body.game-mode .hangar-launch-row { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .hangar-spin { animation: none; }
 }
+
+/* Hangar affordability: color is never the only cue (icon + text tag accompany it). */
+.skin-price { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.afford-tag { align-self: flex-start; }
+.skin-price.afford-ok { color: #4ADE80; }
+.skin-price.afford-no { color: #FF6B6B; }
+.afford-tag { font-size: .72rem; font-weight: 700; letter-spacing: .02em; padding: 2px 7px; border-radius: 999px; border: 1px solid currentColor; white-space: normal; max-width: 100%; box-sizing: border-box; }
+.skin-card.is-unaffordable { cursor: pointer; }
+.skin-card.is-unaffordable:focus-visible { outline: 2px solid #00E5FF; outline-offset: 2px; }
+.skin-needs { margin: 6px 0 2px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 107, 107, .10); border: 1px solid rgba(255, 107, 107, .55); color: #FFE3E3; font-size: .82rem; text-align: left; }
+.skin-needs ul { margin: 0; padding-left: 18px; }
+.skin-needs li + li { margin-top: 4px; }
+
+@media (max-width: 639px) { .hangar-grid .skin-preview { height: 84px; } }
