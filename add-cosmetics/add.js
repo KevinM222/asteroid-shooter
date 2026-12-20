@@ -53,13 +53,28 @@
   ];
 
   const $ = (id) => document.getElementById(id);
-  const readRpc = new ethers.JsonRpcProvider('https://mainnet.base.org', { chainId: 8453, name: 'base' }, { staticNetwork: true });
-  const shopRead = new ethers.Contract(SHOP, SHOP_ABI, readRpc);
+  // batchMaxCount: 1 keeps ethers from bundling JSON-RPC requests (Base public RPC allows ~25 req/s per batch).
+  const readRpc = new ethers.JsonRpcProvider('https://mainnet.base.org', { chainId: 8453, name: 'base' }, { staticNetwork: true, batchMaxCount: 1 });
   const shopIface = new ethers.Interface(SHOP_ABI);
+
+  // All reads (owner + every new item's itemInfo) go through Multicall3 in ONE eth_call, so the page never
+  // trips Base public RPC's per-second request limit.
+  const MULTICALL3 = '0xcA11bde05977b3631167028862bE2a173976CA11';
+  const mcIface = new ethers.Interface([
+    'function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)',
+  ]);
+  const READ_RETRIES = 5;
+  const READ_BACKOFF_MS = [600, 1200, 2400, 4000, 6000];
+  const CONFIRM_TIMEOUT_MS = 300_000; // keep polling up to 5 minutes after each batch
+  const CONFIRM_POLL_MS = 3000;
+  const RETRY_HINT = 'Tap "Refresh On-Chain Status", then tap "Add All" again. Items already live are skipped automatically.';
+
+  let walletReader = null; // read-only BrowserProvider over the connected wallet (fallback for reads)
 
   let account = null;
   let onChainOwner = REQUIRED_OWNER;
   let liveMap = new Map(); // id -> boolean (true when category, price, active all match)
+  let stateLoaded = false; // true once a full Multicall3 read succeeded
   let busy = false;
 
   const setStatus = (t, ok) => {
@@ -80,10 +95,13 @@
     const pending = NEW_ITEMS.filter((it) => !liveMap.get(it.id));
     const pendingVis = pending.filter((it) => it.category !== 7);
     const pendingSnd = pending.filter((it) => it.category === 7);
-    const ok = isOwnerConnected() && !busy;
+    // Signing needs the owner wallet AND a successful on-chain read, so we never re-send items blindly.
+    const ok = isOwnerConnected() && !busy && stateLoaded;
 
     $('add-all').disabled = !ok || pending.length === 0;
-    $('add-all').textContent = pending.length
+    $('add-all').textContent = !stateLoaded
+      ? '2. Add All Pending Items'
+      : pending.length
       ? '2. Add All ' + pending.length + ' Pending Items'
       : 'All 30 Items Live On-Chain ✓';
     $('add-visuals').disabled = !ok || pendingVis.length === 0;
@@ -119,25 +137,73 @@
       pill.textContent = isLive ? 'Live ✓' : 'Pending';
       st.appendChild(pill);
     }
-    $('summary').textContent = liveCount + ' / ' + NEW_ITEMS.length + ' new items configured on Base. ' +
+    $('summary').textContent = !stateLoaded
+      ? 'Item statuses not loaded yet. Tap "Refresh On-Chain Status".'
+      : liveCount + ' / ' + NEW_ITEMS.length + ' new items configured on Base. ' +
       (NEW_ITEMS.length - liveCount) + ' remaining.';
     updateButtons();
   }
 
-  async function refreshState() {
+  const isRateLimited = (e) => {
+    const code = e?.info?.error?.code ?? e?.error?.code ?? e?.code;
+    const txt = [e?.message, e?.shortMessage, e?.info?.error?.message, e?.error?.message, e?.info?.responseStatus].filter(Boolean).join(' ');
+    return code === -32007 || code === 429 || code === -32005 || /rate.?limit|request limit|too many requests|\b429\b/i.test(txt);
+  };
+  const isTransient = (e) => isRateLimited(e) || /timeout|network|SERVER_ERROR|TIMEOUT|failed to fetch|ECONN/i.test(String(e?.code) + ' ' + String(e?.message || ''));
+
+  // One eth_call to Multicall3: owner() + itemInfo(id) for each of the 30 new items.
+  async function readAllVia(provider) {
+    const calls = [{ target: SHOP, allowFailure: false, callData: shopIface.encodeFunctionData('owner', []) }];
+    for (const it of NEW_ITEMS) calls.push({ target: SHOP, allowFailure: false, callData: shopIface.encodeFunctionData('itemInfo', [it.id]) });
+    const raw = await provider.call({ to: MULTICALL3, data: mcIface.encodeFunctionData('aggregate3', [calls]) });
+    const [results] = mcIface.decodeFunctionResult('aggregate3', raw);
+    if (results.length !== calls.length) throw new Error('Multicall3 returned ' + results.length + ' results, expected ' + calls.length);
+    for (const r of results) if (!r.success) throw new Error('A Multicall3 sub-call to CosmeticShop failed');
+    const owner = ethers.getAddress(shopIface.decodeFunctionResult('owner', results[0].returnData)[0]);
+    const live = new Map();
+    NEW_ITEMS.forEach((it, idx) => {
+      const [cat, price, active] = shopIface.decodeFunctionResult('itemInfo', results[idx + 1].returnData);
+      const expectedPrice = ethers.parseEther(String(it.priceAst));
+      live.set(it.id, active && Number(cat) === it.category && BigInt(price) === expectedPrice);
+    });
+    return { owner, live };
+  }
+
+  // Reads everything with retry + backoff on rate limits / transient RPC errors; falls back to the
+  // connected wallet's provider if the public RPC keeps failing. Throws if every attempt fails.
+  async function readAll() {
+    const providers = [{ name: 'Base public RPC', p: readRpc }];
+    if (walletReader) providers.push({ name: 'wallet provider', p: walletReader });
+    let lastErr = null;
+    for (const src of providers) {
+      for (let attempt = 0; attempt <= READ_RETRIES; attempt++) {
+        try {
+          return await readAllVia(src.p);
+        } catch (e) {
+          lastErr = e;
+          if (attempt === READ_RETRIES || !isTransient(e)) break;
+          await sleep(READ_BACKOFF_MS[attempt] || 6000);
+        }
+      }
+    }
+    throw lastErr || new Error('read failed');
+  }
+
+  // Returns true if the fresh state was loaded, false if the read failed (previous state kept).
+  async function refreshState(opts) {
+    const quiet = !!(opts && opts.quiet);
     try {
-      onChainOwner = await shopRead.owner();
-      const infos = await Promise.all(NEW_ITEMS.map((it) => shopRead.itemInfo(it.id)));
-      liveMap = new Map();
-      NEW_ITEMS.forEach((it, idx) => {
-        const [cat, price, active] = infos[idx];
-        const expectedPrice = ethers.parseEther(String(it.priceAst));
-        liveMap.set(it.id, active && Number(cat) === it.category && BigInt(price) === expectedPrice);
-      });
+      const { owner, live } = await readAll();
+      onChainOwner = owner;
+      liveMap = live;
+      stateLoaded = true;
       renderTable();
-      if (!account) setStatus('Loaded on-chain state. Connect owner wallet ' + REQUIRED_OWNER + ' on Base.', undefined);
+      if (!quiet && !account) setStatus('Loaded on-chain state. Connect owner wallet ' + REQUIRED_OWNER + ' on Base.', undefined);
+      return true;
     } catch (e) {
-      setStatus('Failed to read CosmeticShop on Base: ' + errText(e), false);
+      renderTable();
+      if (!quiet) setStatus('Could not read CosmeticShop on Base right now (' + errText(e) + '). Tap "Refresh On-Chain Status" to try again.', false);
+      return false;
     }
   }
 
@@ -157,6 +223,8 @@
       await ensureBase();
       const accs = await window.ethereum.request({ method: 'eth_requestAccounts' });
       account = ethers.getAddress(accs[0]);
+      try { walletReader = new ethers.BrowserProvider(window.ethereum, { chainId: 8453, name: 'base' }, { staticNetwork: true }); } catch (e) { walletReader = null; }
+      if (!stateLoaded) await refreshState({ quiet: true });
       if (isOwnerConnected()) {
         setStatus('Connected as owner ' + account + ' on Base Mainnet.', true);
         log('Connected owner wallet: ' + account);
@@ -170,17 +238,29 @@
     }
   }
 
-  async function waitItemsLive(items) {
-    const deadline = Date.now() + 180_000;
+  // Polls the Multicall3 read until every item in this batch is live. Tolerant: read errors are retried,
+  // progress is shown the whole time, and a timeout returns false (caller shows clear next steps).
+  async function waitItemsLive(items, label) {
+    const start = Date.now();
+    const deadline = start + CONFIRM_TIMEOUT_MS;
+    let checks = 0;
+    let readFails = 0;
     while (Date.now() < deadline) {
-      await refreshState();
-      if (items.every((it) => liveMap.get(it.id))) return true;
-      await sleep(2500);
+      checks++;
+      const ok = await refreshState({ quiet: true });
+      if (!ok) readFails++;
+      const liveCount = items.filter((it) => liveMap.get(it.id)).length;
+      if (ok && liveCount === items.length) return true;
+      const secs = Math.round((Date.now() - start) / 1000);
+      setStatus('Waiting for Base to confirm ' + label + ': ' + liveCount + '/' + items.length + ' items live so far (' +
+        secs + 's, check #' + checks + (readFails ? ', ' + readFails + ' read hiccup' + (readFails === 1 ? '' : 's') + ' retried' : '') +
+        '). Keep this page open…');
+      await sleep(CONFIRM_POLL_MS);
     }
     return false;
   }
 
-  async function sendBatch(items) {
+  async function sendBatch(items, label) {
     const calls = items.map((it) => ({
       to: SHOP,
       data: shopIface.encodeFunctionData('setItem', [it.id, it.category, ethers.parseEther(String(it.priceAst)), true]),
@@ -192,8 +272,8 @@
         params: [{ version: '2.0.0', chainId: '0x2105', from: account, atomicRequired: false, calls }],
       });
       log('Submitted batch of ' + items.length + ' items via wallet_sendCalls (' + (typeof res === 'string' ? res : res?.id || 'sent') + ')');
-      const ok = await waitItemsLive(items);
-      if (!ok) throw new Error('Timed out waiting for batch confirmation on Base. Click Refresh to check.');
+      const ok = await waitItemsLive(items, label);
+      if (!ok) { const e = new Error('CONFIRM_TIMEOUT'); e.confirmTimeout = true; throw e; }
       return;
     } catch (e) {
       const msg = String(e?.message || '');
@@ -209,17 +289,25 @@
     const shopWrite = new ethers.Contract(SHOP, SHOP_ABI, signer);
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
-      setStatus('Confirm item ' + (i + 1) + '/' + items.length + ': #' + it.id + ' ' + it.name + ' (' + it.priceAst + ' AST)…');
+      const nth = NEW_ITEMS.length - NEW_ITEMS.filter((x) => !liveMap.get(x.id)).length + 1;
+      setStatus('Confirm item #' + it.id + ' ' + it.name + ' (' + it.priceAst + ' AST), transaction ' + (i + 1) + '/' + items.length + ' of this group (' +
+        Math.min(nth, NEW_ITEMS.length) + '/' + NEW_ITEMS.length + ' new items live so far)…');
       const tx = await shopWrite.setItem(it.id, it.category, ethers.parseEther(String(it.priceAst)), true);
       log('Sent tx for #' + it.id + ' ' + it.name + ': ' + tx.hash);
-      await tx.wait(1);
-      liveMap.set(it.id, true);
-      renderTable();
+      const rcpt = await tx.wait(1);
+      if (rcpt && rcpt.status === 0) throw new Error('Transaction for #' + it.id + ' ' + it.name + ' failed on Base.');
+      // Confirm through the same Multicall3 read used everywhere else.
+      const ok = await waitItemsLive([it], 'item ' + (i + 1) + '/' + items.length);
+      if (!ok) { const e = new Error('CONFIRM_TIMEOUT'); e.confirmTimeout = true; throw e; }
     }
   }
 
   async function runAdd(filterFn) {
     if (!isOwnerConnected()) { setStatus('Only owner ' + REQUIRED_OWNER + ' can add items.', false); return; }
+    if (!stateLoaded && !(await refreshState({ quiet: true }))) {
+      setStatus('Could not read the current item status from Base, so nothing was sent. Tap "Refresh On-Chain Status" and try again.', false);
+      return;
+    }
     const pending = NEW_ITEMS.filter((it) => !liveMap.get(it.id) && filterFn(it));
     if (!pending.length) { setStatus('All selected items are already live!', true); return; }
     busy = true;
@@ -231,13 +319,21 @@
         const batchNum = Math.floor(i / BATCH_SIZE) + 1;
         const totalBatches = Math.ceil(pending.length / BATCH_SIZE);
         setStatus('Confirm batch ' + batchNum + '/' + totalBatches + ' (' + chunk.length + ' items) in your wallet…');
-        await sendBatch(chunk);
+        await sendBatch(chunk, 'batch ' + batchNum + '/' + totalBatches);
       }
       await refreshState();
       setStatus('Done! Selected items are live on CosmeticShop.', true);
     } catch (e) {
-      setStatus('Stopped: ' + errText(e), false);
-      log('Error: ' + errText(e));
+      await refreshState({ quiet: true });
+      const liveNow = NEW_ITEMS.filter((it) => liveMap.get(it.id)).length;
+      if (e?.confirmTimeout) {
+        setStatus('Still waiting: Base has not shown every item from this batch as live after 5 minutes (' +
+          (stateLoaded ? liveNow + '/' + NEW_ITEMS.length + ' new items live' : 'status could not be read') + '). ' + RETRY_HINT, false);
+        log('Confirmation timed out. ' + RETRY_HINT);
+      } else {
+        setStatus('Stopped: ' + errText(e) + (stateLoaded ? ' (' + liveNow + '/' + NEW_ITEMS.length + ' new items live.) ' : ' ') + RETRY_HINT, false);
+        log('Error: ' + errText(e));
+      }
     } finally {
       busy = false;
       updateButtons();
