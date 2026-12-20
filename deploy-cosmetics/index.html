@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Deploy CosmeticShop – Asteroid Shooter (Owner Tool)</title>
+<style>
+  :root { --bg:#0a0e27; --card:#131940; --line:rgba(0,229,255,.28); --cyan:#00e5ff; --orange:#ff6b35; --text:#f2f7ff; --muted:#aeb8dc; }
+  body { font-family: -apple-system, system-ui, sans-serif; background:linear-gradient(180deg,#0a0e27,#1a0a3a); color:var(--text); margin:0 auto; padding:18px 16px 40px; max-width:640px; min-height:100vh; }
+  h1 { font-size:21px; margin:0 0 8px; }
+  h2 { font-size:16px; margin:22px 0 10px; border-top:1px solid var(--line); padding-top:14px; color:var(--cyan); }
+  button { width:100%; min-height:48px; padding:13px 16px; font-size:16px; font-weight:800; border:0; border-radius:12px; background:var(--cyan); color:#04131e; margin:8px 0; cursor:pointer; }
+  button:disabled { background:#2b3354; color:#8691b8; cursor:not-allowed; }
+  button.sec { background:#1d2552; color:var(--text); border:1px solid var(--line); }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; font-size:13px; word-break:break-all; line-height:1.45; }
+  .ok { border-color:#32ff9a; color:#c8ffe2; }
+  .bad { border-color:#ff6b6b; color:#ffd1d1; }
+  .muted { color:var(--muted); font-size:12.5px; line-height:1.45; }
+  a { color:var(--cyan); }
+  table { width:100%; border-collapse:collapse; }
+  td { padding:4px 4px; vertical-align:top; border-bottom:1px solid rgba(255,255,255,.06); }
+  td:first-child { color:var(--muted); white-space:nowrap; padding-right:10px; }
+  .addr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12.5px; color:#fff; }
+</style>
+</head>
+<body>
+<h1>🚀 Deploy CosmeticShop (Base Mainnet)</h1>
+<p class="muted">Open this page in your <b>MetaMask mobile browser</b> (or Base app / Coinbase Wallet) on <b>Base (chain 8453)</b>. Every action is a normal wallet confirmation — this page never touches private keys.</p>
+
+<div id="status" class="box">Loading…</div>
+<button id="connect">1. Connect Wallet</button>
+
+<h2>2. Deployment Parameters</h2>
+<div class="box"><table id="args"></table></div>
+<div id="estimate" class="muted" style="margin-top:8px;">Connect your wallet to calculate the exact Base gas estimate.</div>
+<button id="deploy" disabled>2. Deploy CosmeticShop</button>
+<div id="deployOut" class="box" style="display:none; margin-top:8px;"></div>
+
+<h2>3. On-chain Verification Checks</h2>
+<div id="checks" class="box">Waiting for deployment…</div>
+
+<h2>4. Next Step</h2>
+<div class="box muted">
+  Once deployed, copy the <b>CosmeticShop address</b> above and send it back in chat. We will set <code>COSMETIC_SHOP_ADDRESS</code> in Vercel Production, redeploy, and verify the source code on Basescan.<br><br>
+  Fallback flattened source: <a href="/deploy-cosmetics/CosmeticShop.flat.sol" target="_blank" rel="noopener noreferrer">CosmeticShop.flat.sol</a> (Solidity <code>0.8.24</code>, Optimizer ON <code>200</code> runs, EVM <code>cancun</code>).
+</div>
+
+<div id="log" class="muted" style="margin-top:16px;"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.11.1/dist/ethers.umd.min.js" defer integrity="sha384-POWgdAoUVoSKkKYCBiE8vhaiaawRSqMLmzJK50pZmRICRfkn2pYEHFRmn7Bogvej" crossorigin="anonymous"></script>
+<script src="/deploy-cosmetics/cosmetic-shop-artifact.js" defer></script>
+<script src="/deploy-cosmetics/deploy.js" defer></script>
+</body>
+</html>

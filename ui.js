@@ -385,4 +385,266 @@
     } catch (e) {}
   }, 900);
 
+
+  // ---------- Ship Hangar modal (Ship Skins, Lasers, Shields — 100% cosmetic, gated on /api/cosmetics-config) ----------
+  const hexCss = (n) => '#' + Number(n).toString(16).padStart(6, '0');
+  let hangarModal = null;
+  let hangarTab = 'ship';
+  let hangarNotice = null; // { kind: 'ok'|'err'|'info', text: string }
+  let hangarBuyingId = null;
+
+  function drawPreviewCanvas(canvas, catKey, item) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const W = 192, H = 192;
+    canvas.width = W; canvas.height = H;
+    // Mini nebula backdrop
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a0e27');
+    bg.addColorStop(1, '#1a0a3a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    // Tiny stars
+    ctx.fillStyle = 'rgba(226,232,240,0.45)';
+    [[26,30,1.5],[152,44,1.8],[44,148,1.3],[160,136,1.5],[98,24,1.2],[134,92,1.2]].forEach(([x,y,r]) => {
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    });
+
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+
+    const drawFighter = (sk, sc) => {
+      ctx.save();
+      ctx.scale(sc, sc);
+      // Thruster glow
+      const tg = ctx.createRadialGradient(0, 32, 2, 0, 32, 24);
+      tg.addColorStop(0, hexCss(sk.thruster) + '88');
+      tg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = tg;
+      ctx.beginPath(); ctx.arc(0, 32, 24, 0, Math.PI * 2); ctx.fill();
+
+      // Main silhouette
+      ctx.beginPath();
+      [[0,-32],[10,-8],[26,16],[16,24],[8,19],[0,23],[-8,19],[-16,24],[-26,16],[-10,-8]].forEach(([x,y], i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
+      ctx.closePath();
+      ctx.fillStyle = hexCss(sk.primary);
+      ctx.fill();
+      ctx.strokeStyle = hexCss(sk.trim);
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Wing panels
+      ctx.fillStyle = hexCss(sk.panel);
+      ctx.beginPath(); ctx.moveTo(5,-2); ctx.lineTo(20,15); ctx.lineTo(9,16); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-5,-2); ctx.lineTo(-20,15); ctx.lineTo(-9,16); ctx.closePath(); ctx.fill();
+
+      // Cockpit
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath(); ctx.ellipse(0, -10, 4.2, 7.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = hexCss(sk.glow) + '77';
+      ctx.beginPath(); ctx.ellipse(0, -8, 2.3, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Thrusters
+      ctx.fillStyle = hexCss(sk.thruster);
+      ctx.beginPath(); ctx.moveTo(-11,21); ctx.lineTo(-4,21); ctx.lineTo(-7.5,33); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(4,21); ctx.lineTo(11,21); ctx.lineTo(7.5,33); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    };
+
+    if (catKey === 'ship') {
+      drawFighter(item, 1.95);
+    } else if (catKey === 'laser') {
+      // Draw mini ship at bottom + styled laser bolt firing upward
+      const baseShip = window.__astHangar?.catalog?.ship?.[0] || { primary: 0x00E5FF, trim: 0xE0FBFF, panel: 0x0A1636, thruster: 0xFF6B35, glow: 0x00E5FF };
+      ctx.save(); ctx.translate(0, 46); drawFighter(baseShip, 0.95); ctx.restore();
+      ctx.save(); ctx.translate(0, -24);
+      if (item.style === 'twin') {
+        [-10, 10].forEach((ox) => {
+          ctx.fillStyle = hexCss(item.trail) + 'AA'; ctx.fillRect(ox - 3, 20, 6, 26);
+          ctx.fillStyle = hexCss(item.outer);        ctx.fillRect(ox - 4.5, -28, 9, 52);
+          ctx.fillStyle = hexCss(item.core);         ctx.fillRect(ox - 2, -24, 4, 40);
+        });
+      } else {
+        ctx.fillStyle = hexCss(item.trail2) + '88'; ctx.fillRect(-5, 22, 10, 28);
+        ctx.fillStyle = hexCss(item.trail) + 'DD';  ctx.fillRect(-4, 8, 8, 30);
+        ctx.fillStyle = hexCss(item.outer);         ctx.fillRect(-6, -34, 12, 52);
+        ctx.fillStyle = hexCss(item.core);          ctx.fillRect(-2.8, -30, 5.6, 40);
+      }
+      ctx.restore();
+    } else if (catKey === 'shield') {
+      const baseShip = window.__astHangar?.catalog?.ship?.[0] || { primary: 0x00E5FF, trim: 0xE0FBFF, panel: 0x0A1636, thruster: 0xFF6B35, glow: 0x00E5FF };
+      drawFighter(baseShip, 1.35);
+      const col = hexCss(item.color), acc = hexCss(item.accent);
+      if (item.style === 'pulse') {
+        ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, -2, 58, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = acc + 'AA'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -2, 68, 0, Math.PI * 2); ctx.stroke();
+      } else if (item.style === 'hex') {
+        const hex = (r, lw, c) => {
+          ctx.strokeStyle = c; ctx.lineWidth = lw; ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const a = -Math.PI / 6 + (Math.PI / 3) * i;
+            const px = Math.cos(a) * r, py = -2 + Math.sin(a) * r;
+            i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+          }
+          ctx.closePath(); ctx.stroke();
+        };
+        hex(66, 4.2, col);
+        hex(54, 2.2, acc + 'BB');
+      } else if (item.style === 'flame') {
+        ctx.strokeStyle = col; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, -2, 60, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = acc; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, -2, 52, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.strokeStyle = col + 'CC'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(0, -2, 58, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function renderHangar() {
+    if (!hangarModal || !window.__astHangar) return;
+    const api = window.__astHangar;
+    const st = api.getState();
+    const cat = api.catalog[hangarTab] || [];
+    const ownedSet = new Set(st.ownedIds || [0]);
+    const live = !!st.shopAddress;
+
+    const balText = st.connected
+      ? (st.astBalanceFmt !== null ? st.astBalanceFmt + ' AST' : 'Wallet connected')
+      : 'Guest';
+
+    const bannerKind = hangarNotice ? hangarNotice.kind : 'info';
+    const bannerText = hangarNotice
+      ? hangarNotice.text
+      : live
+        ? 'Buy cosmetics with earned AST · 50% burned, 50% treasury · Equipping is free (0 gas).'
+        : 'Cosmetic shop launching soon — preview all Ship Skins, Lasers & Shields below. Paid items unlock once CosmeticShop deploys on Base.';
+
+    const tabLabel = (k, name) =>
+      '<button type="button" class="hangar-tab" role="tab" data-tab="' + k + '" aria-selected="' + (hangarTab === k) + '">' +
+      name + ' (' + (api.catalog[k]?.length || 0) + ')</button>';
+
+    hangarModal.innerHTML =
+      '<div class="hangar-sheet" role="dialog" aria-modal="true" aria-label="Ship Hangar">' +
+        '<div class="hangar-head">' +
+          '<h2>🚀 Ship Hangar</h2>' +
+          '<div class="hangar-head-right">' +
+            '<span class="hangar-bal">' + balText + '</span>' +
+            '<button type="button" class="hangar-close" id="hangar-close" aria-label="Close Hangar">✕</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="hangar-tabs" role="tablist">' +
+          tabLabel('ship', 'Ship Skins') +
+          tabLabel('laser', 'Lasers') +
+          tabLabel('shield', 'Shields') +
+        '</div>' +
+        '<div class="hangar-banner ' + bannerKind + '" role="status" aria-live="polite">' + bannerText + '</div>' +
+        '<div class="hangar-body"><div class="hangar-grid" id="hangar-grid"></div></div>' +
+      '</div>';
+
+    $('hangar-close')?.addEventListener('click', closeHangar);
+    hangarModal.querySelectorAll('.hangar-tab').forEach((b) => {
+      b.addEventListener('click', () => {
+        hangarTab = b.dataset.tab;
+        hangarNotice = null;
+        renderHangar();
+      });
+    });
+
+    const grid = $('hangar-grid');
+    cat.forEach((item) => {
+      const isEq = st.equipped[hangarTab] === item.id;
+      const isOwned = item.id === 0 || (live && ownedSet.has(item.id));
+      const isBuying = hangarBuyingId === item.id;
+
+      const card = document.createElement('div');
+      card.className = 'skin-card' + (isEq ? ' equipped' : '');
+
+      const cv = document.createElement('canvas');
+      cv.className = 'skin-preview';
+      cv.setAttribute('aria-label', item.name + ' preview');
+      drawPreviewCanvas(cv, hangarTab, item);
+
+      const nm = document.createElement('h3'); nm.className = 'skin-name'; nm.textContent = item.name;
+      const tg = document.createElement('p'); tg.className = 'skin-tag'; tg.textContent = item.tagline;
+      const pr = document.createElement('div');
+      pr.className = 'skin-price' + (item.priceAst === 0 ? ' free' : '');
+      pr.textContent = item.priceAst === 0 ? 'Free · Default' : item.priceAst + ' AST';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      if (isEq) {
+        btn.className = 'skin-act equipped';
+        btn.textContent = 'Equipped ✓';
+        btn.disabled = true;
+      } else if (isOwned) {
+        btn.className = 'skin-act equip';
+        btn.textContent = 'Equip';
+        btn.addEventListener('click', () => {
+          api.equip(hangarTab, item.id);
+          hangarNotice = { kind: 'ok', text: 'Equipped ' + item.name + '!' };
+          renderHangar();
+        });
+      } else if (!live) {
+        btn.className = 'skin-act soon';
+        btn.textContent = 'Coming soon';
+        btn.disabled = true;
+      } else if (!st.connected) {
+        btn.className = 'skin-act signin';
+        btn.textContent = 'Sign in to buy';
+        btn.addEventListener('click', () => { closeHangar(); connect?.click(); });
+      } else {
+        btn.className = 'skin-act buy';
+        btn.disabled = !!hangarBuyingId;
+        if (isBuying) {
+          btn.innerHTML = '<span class="hangar-spin" aria-hidden="true"></span> Confirming…';
+        } else {
+          btn.textContent = 'Buy · ' + item.priceAst + ' AST';
+        }
+        btn.addEventListener('click', async () => {
+          hangarBuyingId = item.id;
+          hangarNotice = { kind: 'info', text: 'Confirm approve + buy for ' + item.name + ' in your wallet…' };
+          renderHangar();
+          try {
+            await api.buy(hangarTab, item.id);
+            hangarNotice = { kind: 'ok', text: 'Unlocked & equipped ' + item.name + '!' };
+          } catch (e) {
+            hangarNotice = { kind: 'err', text: e?.message || 'Purchase cancelled or failed.' };
+          } finally {
+            hangarBuyingId = null;
+            renderHangar();
+          }
+        });
+      }
+
+      card.append(cv, nm, tg, pr, btn);
+      grid.appendChild(card);
+    });
+  }
+
+  function closeHangar() {
+    if (hangarModal) hangarModal.hidden = true;
+  }
+
+  async function openHangar(tab = 'ship') {
+    if (!window.__astHangar) return;
+    hangarTab = tab;
+    hangarNotice = null;
+    if (!hangarModal) {
+      hangarModal = document.createElement('div');
+      hangarModal.id = 'hangar-modal';
+      hangarModal.addEventListener('click', (e) => { if (e.target === hangarModal) closeHangar(); });
+      document.body.appendChild(hangarModal);
+    }
+    hangarModal.hidden = false;
+    renderHangar();
+    await window.__astHangar.refresh().catch(() => {});
+    if (hangarModal && !hangarModal.hidden) renderHangar();
+  }
+
+  $('hangar-btn')?.addEventListener('click', () => openHangar('ship'));
+  $('results-hangar')?.addEventListener('click', () => openHangar('ship'));
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && hangarModal && !hangarModal.hidden) closeHangar(); });
+  window.__astOpenHangar = openHangar;
+  window.__astCloseHangar = closeHangar;
+
 })();
