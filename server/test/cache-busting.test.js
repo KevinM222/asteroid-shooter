@@ -15,7 +15,7 @@ test('vercel.json runs the asset stamping build step', () => {
 });
 
 test('HTML and first-party JS/CSS must revalidate (no long-lived caching)', () => {
-  const rule = vercel.headers.find((h) => h.source === '/(index.html|about.html|game.js|ui.js|audio.js|ui.css)');
+  const rule = vercel.headers.find((h) => h.source === '/(index.html|about.html|game.js|ui.js|profiles.js|audio.js|ui.css)');
   assert.ok(rule, 'cache rule for html/js/css exists');
   const cc = rule.headers.find((h) => h.key === 'Cache-Control').value;
   assert.match(cc, /no-cache|no-store|max-age=0/);

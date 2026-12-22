@@ -103,6 +103,7 @@
         const t = li.textContent;
         const mm = t.match(/^(.*)\s\((0x[0-9a-fA-F]{4,6}(?:…|\.\.\.)?)\):\s*(\d+)\s*$/);
         const row = document.createElement('li'); row.className = 'lb-row';
+        if (li.dataset.addr) row.dataset.addr = li.dataset.addr;
         const rank = document.createElement('span'); rank.className = 'lb-rank'; rank.textContent = (i + 1) + '';
         const name = document.createElement('span'); name.className = 'lb-name';
         const score = document.createElement('span'); score.className = 'lb-score';
@@ -126,6 +127,7 @@
     ul.replaceChildren(...top.map((s) => {
       const li = document.createElement('li');
       const addr = String(s.player || '');
+      if (/^0x[0-9a-fA-F]{40}$/.test(addr)) li.dataset.addr = addr.toLowerCase();
       li.textContent = cleanName(s.playerName, 'Anonymous') + ' (' + addr.slice(0, 6) + '…): ' + String(s.score);
       return li;
     }));

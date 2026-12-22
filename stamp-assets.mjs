@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 const sha = (process.env.VERCEL_GIT_COMMIT_SHA || process.env.ASSET_VERSION || "").trim();
 if (!sha) { console.log("[stamp-assets] no commit SHA; leaving asset URLs unversioned"); process.exit(0); }
 const v = sha.replace(/[^a-zA-Z0-9]/g, "").slice(0, 12);
-const assets = ["ui.css", "audio.js", "game.js", "ui.js"];
+const assets = ["ui.css", "audio.js", "game.js", "ui.js", "profiles.js"];
 const pages = ["index.html", "about.html"].filter((p) => existsSync(p));
 for (const page of pages) {
   let html = readFileSync(page, "utf8");

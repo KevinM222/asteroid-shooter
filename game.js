@@ -2454,6 +2454,8 @@
         walletEip1193 = eip1193; sendCallsSupported = null;
         provider = new ethers.BrowserProvider(eip1193, { chainId: 8453, name: 'base' }, { staticNetwork: true });
         userAddress = ethers.getAddress(accounts[0]);
+        // Leaderboard profile: lets profiles.js ask the connected wallet (whichever sign-in was used) for a free signature.
+        window.__astWallet = { address: userAddress, request: (a) => walletEip1193.request(a) };
         signer = await withTimeout(provider.getSigner(userAddress), 10000, 'getSigner');
         console.log('[connect] connected', userAddress);
         loadPackPrices().catch(() => {});
@@ -2968,6 +2970,7 @@ startButton.addEventListener("click", async () => {
         ul.replaceChildren(...top.map(s => {
           const li = document.createElement('li');
           const addr = String(s.player || '');
+          if (/^0x[0-9a-fA-F]{40}$/.test(addr)) li.dataset.addr = addr.toLowerCase(); // full address for profile names/flags
           li.textContent = `${cleanPlayerName(s.playerName, 'Anonymous')} (${addr.slice(0,6)}…): ${String(s.score)}`;
           return li;
         }));
