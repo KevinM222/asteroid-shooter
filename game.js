@@ -180,6 +180,12 @@
     let paymasterUrl = null;               // https URL from /api/config, or null (off)
     let lastSendSponsored = false;         // did the most recent wallet_sendCalls attempt carry the paymaster capability?
     let loadSponsor = async () => {};      // hook: fills paymasterUrl from /api/config; set below, no-op in tests
+    let onSponsoredTx = () => {};          // hook: a sponsored transaction just confirmed (tick the free-gas countdown); no-op in tests
+    // v5.16: the free-gas budget is spent only on the game's own actions (startGame, claimDailyLives, submitScore, claimLifeGrant).
+    // Buying lives (approve + buyLives) is never sent to the paymaster: the player pays that gas, so it fails fast and clearly.
+    const SPONSORED_SELECTORS = new Set(['0xd65ab5f2', '0xafb81dc2', '0xa807a1e0', '0x7172e21e']);
+    const sponsorable = (calls) => calls.length > 0 && calls.every((c) => String(c.to).toLowerCase() === String(leaderboardAddress).toLowerCase()
+      && SPONSORED_SELECTORS.has(String(c.data).slice(0, 10).toLowerCase()));
     const LOW_GAS_WEI = 100000000000000n; // 0.0001 ETH: below this a smart-account operation is likely to fail on fees
     let onNeedsGas = () => {};            // UI hook (reveals + Add funds / $3 ETH); set below, no-op in tests
     const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -194,7 +200,7 @@
     const isSmartOnly = () => walletKind() === 'cdp';               // CDP embedded wallet is always a smart account
     // Sponsor only smart accounts we know accept the paymasterService capability (CDP embedded + Base Account). Injected EOA
     // wallets never get it.
-    const sponsorActive = () => !!paymasterUrl && (walletKind() === 'cdp' || walletKind() === 'base');
+    const sponsorActive = (calls) => !!paymasterUrl && (walletKind() === 'cdp' || walletKind() === 'base') && sponsorable(calls);
     // Friendly text for anything that can go wrong sending; raw RPC / SDK noise is never shown.
     function friendlyTxMessage(err) {
       const raw = String(err?.shortMessage || err?.reason || err?.info?.error?.message || err?.message || err || '');
@@ -302,7 +308,7 @@
       const ask = (capabilities) => withTimeout(walletEip1193.request({ method: 'wallet_sendCalls', params: [capabilities ? { ...base, capabilities } : base] }), 300000, label + ' (wallet approval)');
       let r;
       lastSendSponsored = false;
-      if (sponsorActive()) {
+      if (sponsorActive(calls)) {
         try { lastSendSponsored = true; r = await ask({ ...suffixCap, paymasterService: { url: paymasterUrl } }); }
         catch (spErr) {
           lastSendSponsored = false;
@@ -321,6 +327,7 @@
       console.log('[tx]', label, 'calls id', sent.id);
       await pollConfirm(finalCheck, sent, label);
       sent.txHash = await callsTxHash(sent);
+      if (lastSendSponsored) { try { onSponsoredTx(); } catch (e) { /* UI only */ } }
       return sent;
     }
     async function sendViaTransactions(calls, finalCheck, label) {
@@ -344,7 +351,7 @@
       // A smart account with exactly 0 ETH cannot pay for the operation: say so before asking it to sign anything.
       lastSendSponsored = false;
       try { await loadSponsor(); } catch (e) { /* sponsorship stays off */ }
-      if (smartOnly && !sponsorActive() && (await ethBalanceWei()) === 0n) throw needsGasError(null);
+      if (smartOnly && !sponsorActive(calls) && (await ethBalanceWei()) === 0n) throw needsGasError(null);
       let callsErr = null, triedCalls = false;
       if (smartOnly || await supportsSendCalls()) {
         triedCalls = true;
@@ -2138,14 +2145,54 @@
     const SIGNIN_KEY = 'ast_signin_v1';               // 'base' | 'cdp'
     const BASE_ACCOUNT_SRI = 'sha384-SNEt1WtBd8fzpPKZtP433uByzYa9VGkKYSrehcIuDkil0SkQ3i5fVQfPg6ke0W6A';
     const CDP_SRI = 'sha384-R5pUBVjpfr8wYYSYToCIR4fvhCtwzEFnFtIWu/N2THDRzbEDXqn/eSOYbHVYUvP6';
-    let appConfig = null, appConfigP = null;
+    let appConfig = null, appConfigP = null, appConfigAt = 0;
+    const parseConfig = (j) => ({ onramp: !!j.onramp, cdpProjectId: typeof j.cdpProjectId === 'string' ? j.cdpProjectId : null,
+      // our own /api/paymaster proxy; the CDP URL is server-only and never reaches the page
+      paymasterUrl: typeof j.paymasterUrl === 'string' && /^https:\/\//.test(j.paymasterUrl) ? j.paymasterUrl : null,
+      gasCountdown: j.gasCountdown && typeof j.gasCountdown === 'object' && Number.isFinite(j.gasCountdown.total)
+        ? { total: j.gasCountdown.total, used: j.gasCountdown.used, remaining: Math.max(0, j.gasCountdown.remaining), active: !!j.gasCountdown.active, persistent: !!j.gasCountdown.persistent } : null });
     function loadAppConfig() {
       if (appConfig) return Promise.resolve(appConfig);
-      return appConfigP ||= fetch('/api/config', { credentials: 'same-origin' }).then((r) => r.ok ? r.json() : {}).catch(() => ({}))
-        .then((j) => (appConfig = { onramp: !!j.onramp, cdpProjectId: typeof j.cdpProjectId === 'string' ? j.cdpProjectId : null,
-          paymasterUrl: typeof j.paymasterUrl === 'string' && /^https:\/\//.test(j.paymasterUrl) ? j.paymasterUrl : null }));
+      return appConfigP ||= fetch('/api/config', { credentials: 'same-origin', cache: 'no-store' }).then((r) => r.ok ? r.json() : {}).catch(() => ({}))
+        .then((j) => { appConfigAt = Date.now(); renderGasPill(appConfig = parseConfig(j)); return appConfig; });
     }
-    loadSponsor = () => loadAppConfig().then((c) => { paymasterUrl = c.paymasterUrl || null; });
+    // Free-gas countdown ("Free gas: 9,842 left"). Re-read from the server after every sponsored transaction and every 30 s.
+    function renderGasPill(cfg) {
+      const el = document.getElementById('gas-pill'), hint = document.getElementById('af-gas-hint');
+      const g = cfg && cfg.gasCountdown;
+      if (el) {
+        if (!g || !g.total) el.hidden = true;
+        else {
+          el.hidden = false; el.classList.toggle('ended', !g.active);
+          el.textContent = g.active ? '\u26FD Free gas: ' + g.remaining.toLocaleString('en-US') + ' left' : '\u26FD Free gas ended';
+          el.title = g.active ? 'Game actions are free for now. Plays left before gas costs a few cents: ' + g.remaining.toLocaleString('en-US') : 'Free gas has run out. Add a little ETH (+ Add funds) to keep playing.';
+        }
+      }
+      if (hint) hint.textContent = g && g.active
+        ? 'Game actions have free gas for now (' + g.remaining.toLocaleString('en-US') + ' left). You only need a tiny bit of ETH when free gas ends or to buy lives.'
+        : 'Then tap a lives pack above. New wallet? Each game needs a tiny bit of ETH for gas.';
+    }
+    async function refreshGasCountdown(force) {
+      if (!force && appConfig && !appConfig.gasCountdown) return appConfig;
+      try {
+        const r = await fetch('/api/config', { credentials: 'same-origin', cache: 'no-store' });
+        if (r.ok) { appConfig = parseConfig(await r.json()); appConfigAt = Date.now(); paymasterUrl = appConfig.paymasterUrl; renderGasPill(appConfig); }
+      } catch (e) { /* keep the last numbers */ }
+      return appConfig;
+    }
+    loadSponsor = async () => {
+      const c = await loadAppConfig();
+      // while free gas exists, make sure we do not keep sending sponsored calls after it ran out
+      if (c.gasCountdown && Date.now() - appConfigAt > 10000) await refreshGasCountdown(true);
+      paymasterUrl = (appConfig && appConfig.paymasterUrl) || null;
+    };
+    onSponsoredTx = () => {
+      const g = appConfig && appConfig.gasCountdown;
+      if (g && g.remaining > 0) { g.remaining -= 1; g.used += 1; g.active = g.remaining > 0; renderGasPill(appConfig); } // tick now,
+      setTimeout(() => refreshGasCountdown(true), 1500);                                                               // then confirm with the server
+    };
+    setInterval(() => { if (!document.hidden && appConfig && appConfig.gasCountdown) refreshGasCountdown(true); }, 30000);
+    document.addEventListener('DOMContentLoaded', () => { loadAppConfig(); }); // show the free-gas pill as soon as the page loads
     const _scripts = {};
     function loadVendor(src, sri, globalName) {
       if (window[globalName]) return Promise.resolve(window[globalName]);
