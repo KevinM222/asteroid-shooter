@@ -37,7 +37,14 @@ export class UpstashKV {
     const out = await r.json();
     return out.map((x) => { if (x.error) throw new Error("profile store error"); return x.result; });
   }
-  async get(keys) { if (!keys.length) return []; return this.pipe([["MGET", ...keys]]); }
+  // pipe() returns one result per command, so MGET's result is the first (only) element: [[v1, v2, ...]].
+  // Unwrap it so get() returns the same flat array as MemoryKV.get().
+  async get(keys) {
+    if (!keys.length) return [];
+    const [vals] = await this.pipe([["MGET", ...keys]]);
+    if (!Array.isArray(vals)) return keys.map(() => null);
+    return keys.map((_, i) => (vals[i] === undefined ? null : vals[i]));
+  }
   async set(k, v, ttlSec) { await this.pipe([ttlSec ? ["SET", k, v, "EX", String(ttlSec)] : ["SET", k, v]]); }
   async del(k) { await this.pipe([["DEL", k]]); }
   async incr(k, ttlSec) { const [n] = await this.pipe([["INCR", k], ["EXPIRE", k, String(ttlSec), "NX"]]); return Number(n); }
@@ -203,10 +210,12 @@ export async function saveProfile(kv, body, { provider, now = Date.now() } = {})
   const address = getAddress(body.address);
   const nickname = validateNickname(body.nickname);
   const country = validateCountry(body.country);
+  const expired = () => new RejectError(400, "Sign-in request expired. Please try again.");
   const [raw] = await kv.get([nonceKey(address)]);
-  if (!raw) throw new RejectError(400, "Sign-in request expired. Please try again.");
+  if (typeof raw !== "string" || !raw) throw expired();
   let stored;
-  try { stored = JSON.parse(raw); } catch { throw new RejectError(400, "Sign-in request expired. Please try again."); }
+  try { stored = JSON.parse(raw); } catch { throw expired(); }
+  if (!stored || typeof stored !== "object") throw expired();
   if (typeof body.nonce !== "string" || body.nonce !== stored.nonce) throw new RejectError(400, "Sign-in request expired. Please try again.");
   if (now > stored.expiresAt) { await kv.del(nonceKey(address)); throw new RejectError(400, "Sign-in request expired. Please try again."); }
   const message = profileMessage({ address, nickname, country, nonce: stored.nonce, issuedAt: stored.issuedAt, expiresAt: stored.expiresAt });
@@ -220,8 +229,14 @@ export async function saveProfile(kv, body, { provider, now = Date.now() } = {})
 
 export async function getStoredProfile(kv, address) {
   const [raw] = await kv.get([profKey(address)]);
-  if (!raw) return { nickname: null, country: null };
-  try { const p = JSON.parse(raw); return { nickname: p.n || null, country: p.c || null }; } catch { return { nickname: null, country: null }; }
+  if (typeof raw !== "string" || !raw) return { nickname: null, country: null };
+  try {
+    const p = JSON.parse(raw);
+    return {
+      nickname: typeof p?.n === "string" && p.n ? p.n : null,
+      country: typeof p?.c === "string" && p.c ? p.c : null,
+    };
+  } catch { return { nickname: null, country: null }; }
 }
 
 // ---------------------------------------------------------------- Basename / ENS names
@@ -286,7 +301,9 @@ export async function resolveNames(kv, addresses, { providers, timeoutMs = 6000 
   try { cached = await kv.get(addrs.map(ensKey)); } catch {}
   const misses = [];
   addrs.forEach((a, i) => {
-    if (cached[i] != null) out[a] = cached[i] === "-" ? null : cached[i];
+    const c = cached[i];
+    // Only trust plain strings from the cache; anything else is treated as a miss and looked up again.
+    if (typeof c === "string") out[a] = c === "-" ? null : c;
     else misses.push(a);
   });
   if (misses.length) {
@@ -313,8 +330,8 @@ export async function resolveNames(kv, addresses, { providers, timeoutMs = 6000 
 
 /** nickname > Basename/ENS > null (client then shows the row exactly as today). */
 export function displayFor({ nickname, ensName }) {
-  if (nickname) return { name: nickname, source: "nickname" };
-  if (ensName) return { name: ensName, source: "ens" };
+  if (typeof nickname === "string" && nickname) return { name: nickname, source: "nickname" };
+  if (typeof ensName === "string" && ensName) return { name: ensName, source: "ens" };
   return { name: null, source: "address" };
 }
 
@@ -325,8 +342,12 @@ export async function getProfiles(kv, addresses, opts = {}) {
   const profs = {};
   addrs.forEach((a, i) => {
     let p = {};
-    try { p = stored[i] ? JSON.parse(stored[i]) : {}; } catch {}
-    profs[a] = { nickname: p.n || null, country: p.c && COUNTRY_CODES.has(p.c) ? p.c : null };
+    try { p = typeof stored[i] === "string" && stored[i] ? JSON.parse(stored[i]) : {}; } catch {}
+    if (!p || typeof p !== "object") p = {};
+    profs[a] = {
+      nickname: typeof p.n === "string" && p.n ? p.n : null,
+      country: typeof p.c === "string" && COUNTRY_CODES.has(p.c) ? p.c : null,
+    };
   });
   const needEns = addrs.filter((a) => !profs[a].nickname);
   const names = needEns.length ? await resolveNames(kv, needEns, opts) : {};

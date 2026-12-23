@@ -81,7 +81,7 @@
         li.dataset.prof = key;
         li.classList.remove('lb-named');
         li.querySelector('.lb-flag')?.remove();
-        const hasName = !!(p.name && (p.source === 'nickname' || p.source === 'ens'));
+        const hasName = typeof p.name === 'string' && !!p.name && (p.source === 'nickname' || p.source === 'ens');
         if (hasName) {
           li.classList.add('lb-named');
           // Keep the "You" tag and the existing short address; replace only the leading name text.
