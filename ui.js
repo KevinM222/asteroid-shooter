@@ -772,8 +772,25 @@
     ctx.restore();
   }
 
+  // The Hangar is rebuilt with innerHTML on every state change (buy tapped, confirming, purchase done,
+  // balance / ownership refresh, equip). That throws away the scrolling .hangar-body, so the list used to
+  // jump back to the top mid-purchase. Remember where each tab was scrolled and put it back after a rebuild.
+  const hangarScrollByTab = {};
+  let hangarResetScroll = false; // set when the Hangar opens or the tab changes: those start at the top
+  function restoreHangarScroll(body, top) {
+    if (!body) return;
+    body.scrollTop = top;
+    // iOS Safari can apply its own scroll adjustment a frame later; re-apply if it moved.
+    if (top > 0) requestAnimationFrame(() => { if (body.isConnected && Math.abs(body.scrollTop - top) > 1) body.scrollTop = top; });
+  }
+
   function renderHangar() {
     if (!hangarModal || !window.__astHangar) return;
+    const prevBody = hangarModal.querySelector('.hangar-body');
+    if (prevBody && !hangarResetScroll) hangarScrollByTab[prevBody.dataset.tab] = prevBody.scrollTop;
+    const wantScroll = hangarResetScroll ? 0 : (hangarScrollByTab[hangarTab] || 0);
+    hangarResetScroll = false;
+    const prevWinX = window.scrollX, prevWinY = window.scrollY;
     const api = window.__astHangar;
     const st = api.getState();
     const cat = api.catalog[hangarTab] || [];
@@ -823,6 +840,7 @@
     $('hangar-close')?.addEventListener('click', closeHangar);
     hangarModal.querySelectorAll('.hangar-tab').forEach((b) => {
       b.addEventListener('click', () => {
+        if (b.dataset.tab !== hangarTab) hangarResetScroll = true;
         hangarTab = b.dataset.tab;
         hangarNotice = null;
         hangarSelected = null;
@@ -830,6 +848,8 @@
       });
     });
 
+    const body = hangarModal.querySelector('.hangar-body');
+    if (body) body.dataset.tab = hangarTab;
     const grid = $('hangar-grid');
     cat.forEach((item) => {
       const isEq = (st.equipped[hangarTab] || 0) === item.id;
@@ -955,6 +975,9 @@
       }
       grid.appendChild(card);
     });
+    restoreHangarScroll(body, wantScroll);
+    // Rebuilding removes the focused button; if the browser scrolled the page behind the modal, undo that.
+    if (window.scrollX !== prevWinX || window.scrollY !== prevWinY) window.scrollTo(prevWinX, prevWinY);
   }
 
   function closeHangar() {
@@ -973,6 +996,7 @@
       document.body.appendChild(hangarModal);
     }
     hangarModal.hidden = false;
+    hangarResetScroll = true;
     renderHangar();
     await window.__astHangar.refresh().catch(() => {});
     if (hangarModal && !hangarModal.hidden) renderHangar();
