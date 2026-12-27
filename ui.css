@@ -692,3 +692,7 @@ body.game-mode .profile-edit-row { display: none !important; }
 #profile-clear { background: transparent; color: var(--c-muted); border: 1px solid var(--c-line-strong); }
 .profile-actions button:disabled { opacity: .6; cursor: default; }
 .profile-suggest[hidden] { display: none !important; }
+
+/* Wallet bar: Basename / ENS name in the connected chip, long names end in an ellipsis (full name + address in the tooltip). */
+#connect-wallet.wallet-chip .chip-label { display: inline-block; max-width: min(52vw, 220px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+#identity-bar #whoami { max-width: min(60vw, 240px); overflow: hidden; text-overflow: ellipsis; }

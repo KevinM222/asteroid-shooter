@@ -83,7 +83,10 @@
     return Array.from(n).slice(0, 32).join('') || fb;
   };
   function me() {
-    const chip = connect && connect.classList.contains('wallet-chip') ? connect.textContent.trim() : '';
+    const full = connect && connect.classList.contains('wallet-chip') ? (connect.dataset.wallet || '') : '';
+    const chip = /^0x[0-9a-fA-F]{40}$/.test(full)
+      ? full.slice(0, 6) + '...' + full.slice(-4)
+      : (connect && connect.classList.contains('wallet-chip') ? connect.textContent.trim() : '');
     const m = chip.match(/^(0x[0-9a-fA-F]{4})\.\.\.([0-9a-fA-F]{4})$/);
     return m ? { pre: m[1].toLowerCase(), post: m[2].toLowerCase() } : null;
   }
