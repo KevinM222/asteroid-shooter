@@ -311,6 +311,100 @@
     }
   }
 
+  // ---------- wallet bar: show the Basename (or ENS name) instead of the short address ----------
+  // Order: Basename / ENS name, else a saved nickname, else the short address (also shown while loading).
+  // The full address stays available in the tooltip (title). Display only: the name submitted with a score
+  // keeps using the original identity text, saved in #whoami's data-base-identity.
+  const ADDR_RE = /^0x[0-9a-fA-F]{4,6}(?:\.{3}|\u2026)[0-9a-fA-F]{4}$/;
+  const whoami = $('whoami');
+  const cleanLabel = (n) => String(n ?? '').replace(/[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '').trim().slice(0, 64);
+  function barLabel(p) {
+    if (!p) return null;
+    const ens = cleanLabel(p.ensName);
+    if (ens) return { text: ens, kind: 'ens' };
+    const nick = cleanLabel(p.nickname);
+    if (nick) return { text: nick, kind: 'nickname' };
+    return null;
+  }
+  let syncingBar = false;
+  function setChipText(label) {
+    const dot = connect.querySelector('.chip-dot');
+    let span = connect.querySelector('.chip-label');
+    if (!span) {
+      // Move the short-address text into a span so long names can end in an ellipsis instead of overflowing.
+      span = document.createElement('span'); span.className = 'chip-label';
+      const texts = [...connect.childNodes].filter((n) => n.nodeType === 3);
+      span.textContent = texts.map((n) => n.textContent).join('');
+      if (dot) connect.replaceChildren(dot, span); else connect.replaceChildren(span);
+    } else {
+      for (const n of [...connect.childNodes]) if (n.nodeType === 3) n.remove();
+    }
+    if (span.textContent !== label) span.textContent = label;
+  }
+  function syncWalletBar() {
+    if (syncingBar) return;
+    syncingBar = true;
+    try {
+      const w = wallet();
+      if (!w) {
+        // Signed out (or not yet connected): undo anything we changed.
+        if (connect?.dataset.walletLabel) { delete connect.dataset.walletLabel; }
+        return;
+      }
+      const addr = w.address;
+      const shortA = addr.slice(0, 6) + '...' + addr.slice(-4);
+      const lab = barLabel(profiles.get(addr.toLowerCase()));
+      const text = lab ? lab.text : shortA;
+      const tip = lab ? lab.text + ' \u00b7 ' + addr : addr;
+
+      if (connect) {
+        setChipText(text);
+        connect.dataset.walletLabel = lab ? lab.kind : 'address';
+        const aria = 'Connected as ' + text + '. Open settings';
+        if (connect.getAttribute('aria-label') !== aria) connect.setAttribute('aria-label', aria);
+        const title = 'Settings & sign out \u00b7 ' + tip;
+        if (connect.title !== title) connect.title = title;
+      }
+
+      if (whoami) {
+        const shown = whoami.textContent.trim();
+        const ours = whoami.dataset.walletLabel && shown === whoami.dataset.walletLabel;
+        if (ADDR_RE.test(shown)) {
+          // Shows the short address: remember it for score submission, then show the name if we have one.
+          whoami.dataset.baseIdentity = shown;
+          if (lab) { whoami.textContent = lab.text; whoami.dataset.walletLabel = lab.text; whoami.title = tip; }
+          else { delete whoami.dataset.walletLabel; whoami.title = addr; }
+        } else if (ours) {
+          // We wrote this name earlier; update it if the profile changed.
+          if (lab) {
+            if (shown !== lab.text) whoami.textContent = lab.text;
+            whoami.dataset.walletLabel = lab.text; whoami.title = tip;
+          } else {
+            whoami.textContent = whoami.dataset.baseIdentity || shortA;
+            delete whoami.dataset.walletLabel; whoami.title = addr;
+          }
+        } else {
+          // Something else (e.g. a mini-app username) is shown: leave it alone.
+          delete whoami.dataset.walletLabel;
+        }
+      }
+
+      const pa = $('profile-addr');
+      if (pa && sheetAddr && sheetAddr.toLowerCase() === addr.toLowerCase()) {
+        const t = lab && lab.kind === 'ens' ? lab.text + ' (' + shortAddr(addr) + ')' : shortAddr(addr);
+        if (pa.textContent !== t) pa.textContent = t;
+        pa.title = addr;
+      }
+    } finally { syncingBar = false; }
+  }
+  const barObs = new MutationObserver(syncWalletBar);
+  if (connect) barObs.observe(connect, { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
+  if (whoami) barObs.observe(whoami, { childList: true, characterData: true, subtree: true });
+  const _apply = apply;
+  apply = function () { _apply(); syncWalletBar(); };
+  setInterval(syncWalletBar, 1500);
+  syncWalletBar();
+
   // Debug/test hook (no secrets).
-  window.__astProfiles = { reload: () => { fetchedAt.clear(); return loadProfiles(wallet() ? [wallet().address] : []); }, open: openSheet, profiles };
+  window.__astProfiles = { syncWalletBar, reload: () => { fetchedAt.clear(); return loadProfiles(wallet() ? [wallet().address] : []); }, open: openSheet, profiles };
 })();

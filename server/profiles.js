@@ -349,8 +349,9 @@ export async function getProfiles(kv, addresses, opts = {}) {
       country: typeof p.c === "string" && COUNTRY_CODES.has(p.c) ? p.c : null,
     };
   });
-  const needEns = addrs.filter((a) => !profs[a].nickname);
-  const names = needEns.length ? await resolveNames(kv, needEns, opts) : {};
+  // Look up Basename/ENS for everyone (cached ~24h) so ensName is filled in even when a nickname is set;
+  // the wallet bar shows the Basename first. The leaderboard "name" below still prefers the nickname.
+  const names = addrs.length ? await resolveNames(kv, addrs, opts) : {};
   const out = {};
   for (const a of addrs) {
     const d = displayFor({ nickname: profs[a].nickname, ensName: names[a] || null });

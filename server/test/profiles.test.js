@@ -183,3 +183,13 @@ test("API: nonce -> signed save -> list; suggestion from x-vercel-ip-country is 
   await handler({ method: "GET", url: "/api/profile?addresses=" + w.address, headers: { origin: "https://evil.example" } }, res);
   assert.equal(res.statusCode, 403);
 });
+
+test("wallet bar: ensName is returned even when a nickname is set; leaderboard name still prefers nickname", async () => {
+  const kv = new MemoryKV();
+  const b = "0x" + "33".repeat(20);
+  await kv.set("prof:ens:" + b, "nova.base.eth", 60);
+  await kv.set("prof:p:" + b, JSON.stringify({ n: "Nova", c: "DE" }));
+  const out = await getProfiles(kv, [b], { providers: { base: { call: async () => { throw new Error("x"); } }, mainnet: {} } });
+  const p = out[b];
+  assert.deepEqual([p.name, p.source, p.nickname, p.ensName], ["Nova", "nickname", "Nova", "nova.base.eth"]);
+});

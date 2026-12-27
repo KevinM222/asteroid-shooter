@@ -1673,7 +1673,7 @@
           setResultsState('zero');
           updateLeaderboard();
         } else if (signer && contractsConfigured) {
-          const shortName = cleanPlayerName(sdk?.context?.user?.username || document.getElementById('whoami').textContent);
+          const shortName = cleanPlayerName(sdk?.context?.user?.username || document.getElementById('whoami').dataset.baseIdentity || document.getElementById('whoami').textContent);
           setResultsState('submitting');
           submitScoreToChain(finalScore, shortName)
             .then(async (result) => {
@@ -2386,6 +2386,7 @@
       const short = userAddress.slice(0, 6) + '...' + userAddress.slice(-4);
       button.disabled = false;
       button.classList.add('wallet-chip');
+      button.dataset.wallet = userAddress; // full address, so the leaderboard can still spot "You" when the chip shows a Basename
       const dot = document.createElement('span');
       dot.className = 'chip-dot';
       dot.setAttribute('aria-hidden', 'true');
@@ -2543,7 +2544,7 @@ startButton.addEventListener("click", async () => {
   if (lives !== null && lives <= 0 && !freeClaimNeeded) { Awake.off(); return uiAlert("No lives left!"); }
 
   startButton.disabled = true;
-  const playerName = cleanPlayerName(sdk?.context?.user?.username || document.getElementById('whoami').textContent, "Guest");
+  const playerName = cleanPlayerName(sdk?.context?.user?.username || document.getElementById('whoami').dataset.baseIdentity || document.getElementById('whoami').textContent, "Guest");
 
   try {
     if (contractsConfigured && signer) {
